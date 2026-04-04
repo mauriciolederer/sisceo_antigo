@@ -1,0 +1,251 @@
+<?php
+require_once 'config/database.php';
+include 'includes/header.php';
+
+if (isset($_SESSION['perfil']) && $_SESSION['perfil'] === 'Usuário') {
+    echo "<script>window.location.href='index.php';</script>";
+    exit;
+}
+
+include 'includes/sidebar.php';
+
+$filterCols = [
+    'meta' => 'Meta', 'gestao' => 'Gestão', 'gu' => 'GU', 'ug' => 'UG', 'codug' => 'Cód UG',
+    'nd' => 'ND', 'acao_ne' => 'Ação', 'po_ne' => 'PO', 'pi' => 'PI', 
+    'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo'
+];
+?>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="m-0 font-weight-bold" style="color: var(--eb-green-dark); font-weight: 700;">
+        <i class="bi bi-list-columns-reverse me-2"></i> Notas de Empenho Detalhadas
+    </h4>
+</div>
+
+<div id="formFiltros" class="card mb-4 border-0 shadow-sm" style="border-radius: 8px;">
+    <div class="card-header bg-white font-weight-bold d-flex justify-content-between align-items-center" style="border-bottom: 2px solid var(--eb-green-light); color: var(--eb-green-dark);">
+        <span><i class="bi bi-funnel-fill me-2"></i> Filtros do Empenho</span>
+        <div>
+            <span class="text-muted small me-3" id="status-sync"><i class="bi bi-check-circle-fill text-success"></i> Pronto</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary me-2" id="limparTodos"><i class="bi bi-eraser-fill"></i> Limpar Filtros</button>
+        </div>
+    </div>
+    <div class="card-body py-4 px-4 bg-light">
+        <div class="row g-3">
+            <?php foreach($filterCols as $key => $label): ?>
+            <div class="col-xl-2 col-lg-3 col-md-4 col-6">
+                <label class="form-label mb-1"><?php echo $label; ?></label>
+                <select class="form-control filtro-dinamico" name="<?php echo $key; ?>" id="filtro_<?php echo $key; ?>" multiple="multiple" style="width: 100%;"></select>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm" style="border-radius: 8px;">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="tblRelatorio" class="table table-hover table-bordered table-striped align-middle" style="width:100%; font-size: 0.85rem;">
+                <thead class="table-light text-center" style="color: var(--eb-green-dark);">
+                    <tr>
+                        <th>META</th><th>GESTÃO</th><th>GU</th><th>UG</th><th>CODUG</th><th>DATA DA NE</th>
+                        <th>NR NE</th><th>DESCRIÇÃO DA NE</th><th>CPF/CNPJ</th><th>FAVORECIDO</th><th>ND</th>
+                        <th>AÇÃO</th><th>PO</th><th>PI</th><th>CLASSE/SEÇÃO</th><th>GRUPO</th><th>TOTAL DA NE</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Mega Modal Dinâmico: ITENS DA NE -->
+<div class="modal fade" id="modalNe" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content">
+      <div class="modal-header" style="background-color: var(--eb-green-dark); color: white;">
+        <h5 class="modal-title font-weight-bold"><i class="bi bi-card-list me-2"></i> Nota de Empenho: <span id="md_nr_ne" class="text-warning"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 bg-light">
+          
+          <div id="md_loading" class="text-center py-4 text-muted" style="display:none;">
+              <div class="spinner-border mb-2"></div><br>Conectando ao Banco de Dados...
+          </div>
+          
+          <div id="md_error" class="alert alert-warning text-center" style="display:none;">
+              <i class="bi bi-exclamation-triangle-fill"></i> Nenhuma Nota de Empenho com esse registro consta na base de dados.
+          </div>
+          
+          <div id="md_content" style="display:none;">
+              <div class="table-responsive">
+                  <table class="table table-bordered table-sm m-0 bg-white text-center align-middle" style="font-size: 0.85rem;">
+                      <thead class="table-secondary">
+                          <tr>
+                              <th>NR</th>
+                              <th class="text-start">DESCRIÇÃO</th>
+                              <th>OPERAÇÃO</th>
+                              <th>QTE</th>
+                              <th>VALOR UNITÁRIO</th>
+                              <th>SITUAÇÃO</th>
+                          </tr>
+                      </thead>
+                      <tbody id="md_itens_body">
+                      </tbody>
+                  </table>
+              </div>
+          </div>
+          
+      </div>
+      <div class="modal-footer bg-white d-flex justify-content-between align-items-center">
+          <div class="fs-5 font-weight-bold" style="color: var(--eb-green-dark);">
+              TOTAL DA NE: <span class="text-success" id="md_total_ne">R$ 0,00</span>
+          </div>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<?php include 'includes/footer.php'; ?>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    $('.filtro-dinamico').select2({ placeholder: "Selecionar...", width: '100%', allowClear: true });
+    
+    let blockApi = false;
+    
+    function renderMoney(data, type) { if(type === 'display') { return 'R$ ' + parseFloat(data||0).toLocaleString('pt-BR', {minimumFractionDigits: 2}); } return parseFloat(data||0); }
+    function renderDate(data, type) { if(data && data !== '0000-00-00' && data !== '-') { if(type === 'display' || type === 'export' || type === 'filter') { let p = data.split('-'); if(p.length===3) return p[2]+'/'+p[1]+'/'+p[0]; } } else return '-'; return data; }
+
+    let dtRelatorio = $('#tblRelatorio').DataTable({
+        "data": [], "deferRender": true, "pageLength": 10, "lengthMenu": [[5, 10, -1], [5, 10, "Todos"]],
+        "language": { "url": "assets/plugins/datatables/pt-BR.json" },
+        "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6"p>>',
+        "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-excel"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }],
+        "columns": [
+            { "data": "nome_da_meta", "defaultContent": "-" }, { "data": "gestao", "defaultContent": "-" }, { "data": "gu", "defaultContent": "-" }, { "data": "ug", "defaultContent": "-" },
+            { "data": "codug", "defaultContent": "-" }, { "data": "data_da_ne", "render": renderDate },
+            { 
+                "data": "nr_ne",
+                "defaultContent": "-",
+                "render": function(data, type) {
+                    if (type === 'display' && data) return '<a href="#" class="linker-ne fw-bold text-success" data-ne="'+data+'">'+data+'</a>';
+                    return data;
+                }
+            },
+            { "data": "descricao_da_ne", "defaultContent": "-" }, { "data": "cpf_cnpj_favorecido", "defaultContent": "-" }, { "data": "nome_favorecido", "defaultContent": "-" }, 
+            { "data": "nd", "defaultContent": "-" }, { "data": "acao", "defaultContent": "-" }, { "data": "codigo_do_po", "defaultContent": "-" }, { "data": "pi", "defaultContent": "-" },
+            { "data": "classe_secao", "defaultContent": "-" }, { "data": "grupo", "defaultContent": "-" }, { "data": "total_da_ne", "render": renderMoney }
+        ]
+    });
+
+    function recalcularSistema() {
+        if(blockApi) return;
+        blockApi = true;
+        let payload = { table: "tb_ne_itens", filters: {} };
+        $('.filtro-dinamico').each(function() { 
+            let n = $(this).attr('name'); 
+            let vals = $(this).val(); 
+            if(vals && vals.length > 0) payload.filters[n] = vals; 
+        });
+        
+        $('#status-sync').html('<i class="bi bi-arrow-repeat spinner-border spinner-border-sm text-primary"></i> Sync...');
+        
+        // Atualizar Filtros Cascata
+        $.ajax({
+            url: 'api_filtros_tabela.php', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
+            success: function(resp) {
+                for(let key in resp) {
+                    let $select = $('#filtro_'+key); let atuais = $select.val() || []; $select.empty();
+                    // Opções Especiais
+                    $select.append(new Option('▶ SELECIONAR TODOS', 'SELECT_ALL', false, false));
+                    $select.append(new Option('▶ LIMPAR TODOS', 'CLEAR_ALL', false, false));
+                    
+                    resp[key].forEach(opt => {
+                        let text = opt;
+                        if(opt !== 'Sem meta' && opt !== '-') { if (key.includes('emissao') || key.includes('data')) { let pp = opt.toString().split('-'); if(pp.length === 3) text = pp[2]+'/'+pp[1]+'/'+pp[0]; } else if (key === 'valor' || key.includes('saldo') || key.includes('total')) { text = 'R$ ' + parseFloat(opt).toLocaleString('pt-BR', {minimumFractionDigits:2}); } }
+                        $select.append(new Option(text, opt, false, atuais.includes(opt)));
+                    });
+                    $select.trigger('change.select2');
+                }
+            }
+        });
+        
+        // Atualizar Tabela Principal
+        // A tabela tb_ne_itens possui várias sub-linhas para a mesma NE. Faremos a inserção direta.
+        $.ajax({
+            url: 'api_tabelas.php', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
+            success: function(resp) { 
+                dtRelatorio.clear(); dtRelatorio.rows.add(resp.data); dtRelatorio.draw(); 
+                $('#status-sync').html('<i class="bi bi-check-circle-fill text-success"></i> Pronto'); 
+                blockApi = false; 
+            },
+            error: function() { $('#status-sync').html('<i class="bi bi-x-circle-fill text-danger"></i> Erro'); blockApi = false; }
+        });
+    }
+
+    recalcularSistema();
+    
+    $('.filtro-dinamico').on('change', function() { 
+        if(blockApi) return;
+        let vals = $(this).val();
+        if(vals && vals.includes('SELECT_ALL')) {
+            $(this).find('option').prop('selected', true);
+            $(this).find('option[value="SELECT_ALL"], option[value="CLEAR_ALL"]').prop('selected', false);
+            $(this).trigger('change.select2');
+            return;
+        }
+        if(vals && vals.includes('CLEAR_ALL')) {
+            $(this).val(null).trigger('change.select2');
+            return;
+        }
+        recalcularSistema(); 
+    });
+    $('#limparTodos').click(function() { $('.filtro-dinamico').val(null).trigger('change.select2'); recalcularSistema(); });
+    
+    // Modal Dinâmico Compartilhado
+    $('#tabelaRelatorio tbody, #tblRelatorio tbody').on('click', '.linker-ne', function(e) {
+        e.preventDefault();
+        let valNe = $(this).data('ne');
+        
+        $('#md_nr_ne').text(valNe);
+        $('#md_loading').show();
+        $('#md_content').hide();
+        $('#md_error').hide();
+        var m = new bootstrap.Modal(document.getElementById('modalNe'));
+        m.show();
+        
+        $.ajax({
+            url: 'api_ne.php', type: 'POST', contentType: 'application/json', data: JSON.stringify({ nr_ne: valNe }),
+            success: function(res) {
+                $('#md_loading').hide();
+                if(res.data.length > 0) {
+                    let html = '';
+                    res.data.forEach(item => {
+                        let situacaoColor = item.item_anulado && item.item_anulado.toUpperCase() === 'SIM' ? 'text-danger fw-bold' : 'text-success';
+                        html += '<tr>';
+                        html += '<td>'+(item.nr_item_da_ne || '-')+'</td>';
+                        html += '<td class="text-start">'+(item.descricao_do_item_da_ne || '-')+'</td>';
+                        html += '<td>'+(item.operacao_do_item || '-')+'</td>';
+                        html += '<td>'+parseFloat(item.qte_do_item||0).toLocaleString('pt-BR')+'</td>';
+                        html += '<td>R$ '+parseFloat(item.valor_do_item||0).toLocaleString('pt-BR', {minimumFractionDigits:2})+'</td>';
+                        html += '<td class="'+situacaoColor+'">'+(item.item_anulado || '-')+'</td>';
+                        html += '</tr>';
+                    });
+                    $('#md_itens_body').html(html);
+                    $('#md_total_ne').text('R$ ' + parseFloat(res.total||0).toLocaleString('pt-BR', {minimumFractionDigits:2}));
+                    $('#md_content').show();
+                } else {
+                    $('#md_error').show();
+                    $('#md_total_ne').text('R$ 0,00');
+                }
+            },
+            error: function() {
+                $('#md_loading').hide();
+                $('#md_error').show();
+            }
+        });
+    });
+});
+</script>
