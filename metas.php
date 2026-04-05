@@ -231,14 +231,26 @@ document.addEventListener("DOMContentLoaded", function () {
         let pLines = [];
         
         if (hasPast) {
-            pLines.push({ value: pTg, color: '#0d6efd', dashStyle: 'dash', width: 2, label: { text: lblPast + ' ('+pTg+'%)', style: { color: '#0d6efd' } }, zIndex: 4 });
+            pLines.push({ value: pTg, color: '#0d6efd', dashStyle: 'dash', width: 2, label: { text: lblPast + ' ('+pTg+'%)', align: 'right', style: { color: '#0b2463', backgroundColor: '#e7f1ff', padding: '3px 6px', borderRadius: '4px', fontWeight: 'bold', fontSize: '11px' } }, zIndex: 4 });
         }
-        pLines.push({ value: nTg, color: '#dc3545', dashStyle: 'dash', width: 2, label: { text: lblNext + ' ('+nTg+'%)', style: { color: '#dc3545' } }, zIndex: 4 });
+        pLines.push({ value: nTg, color: '#dc3545', dashStyle: 'dash', width: 2, label: { text: lblNext + ' ('+nTg+'%)', align: 'right', style: { color: '#7a0b16', backgroundColor: '#ffe0e0', padding: '3px 6px', borderRadius: '4px', fontWeight: 'bold', fontSize: '11px' } }, zIndex: 4 });
         
         Highcharts.chart(domId, {
-            chart: { type: 'column' },
+            chart: {
+                type: 'column',
+                marginBottom: 100,
+                style: { fontFamily: 'sans-serif' }
+            },
             title: { text: titulo, style: { fontWeight: 'bold' } },
-            xAxis: { categories: cats },
+            xAxis: {
+                categories: cats,
+                labels: {
+                    rotation: -45,
+                    align: 'right',
+                    step: 1,
+                    style: { fontSize: '12px', fontWeight: '700', color: '#2d3436' }
+                }
+            },
             yAxis: {
                 title: { text: '%' },
                 max: maxScale,

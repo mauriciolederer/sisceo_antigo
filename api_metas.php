@@ -139,18 +139,42 @@ foreach ($dataRaw as $d) {
     ];
 }
 
+// Ordenar grupos pela ordem desejada
+$groupOrder = [
+    'Discricionária' => 1,
+    'Alimentação' => 2,
+    'Suprimento de Fardamento' => 3,
+    'Fiscalização de Produtos Controlados' => 4,
+    'Movimentação' => 5,
+    'Saúde' => 6,
+    'Engenharia' => 7,
+    'PEE' => 8,
+    'Emenda Parlamentar' => 9,
+    'Sem meta' => 10,
+];
+$sortedResult = [];
+foreach (array_keys($groupOrder) as $g) {
+    if (isset($result[$g])) {
+        $sortedResult[$g] = $result[$g];
+    }
+}
+// Adicionar eventuais grupos não mapeados no final
+foreach ($result as $g => $data) {
+    if (!isset($sortedResult[$g])) {
+        $sortedResult[$g] = $data;
+    }
+}
+
 // Ordenar OMs (Decrescente pelo percentual baseado na Aba)
-foreach($result as $g => &$oms) {
+foreach($sortedResult as $g => &$oms) {
     usort($oms, function($a, $b) use($aba) {
-        // Se for RPNP, ordena por pct_liq. Se for Creditos_Ano, ideal é ter os charts gerados dinamicamente 
-        // mas as arrays já seguem a API. O front fará 2 ordenações independentes.
-        return $b['pct_emp'] <=> $a['pct_emp']; 
+        return $b['pct_emp'] <=> $a['pct_emp'];
     });
 }
 unset($oms);
 
 echo json_encode([
-    'data' => $result,
+    'data' => $sortedResult,
     'timeline' => [
         'past_idx' => $past_idx,
         'next_idx' => $next_idx,

@@ -36,12 +36,12 @@ $viewOptions = [
 <div class="card mb-4 border-0 shadow-sm" style="border-radius: 8px;">
     <div class="card-header bg-white font-weight-bold d-flex justify-content-between align-items-center" style="border-bottom: 2px solid var(--eb-green-light); color: var(--eb-green-dark);">
         <span><i class="bi bi-gear-fill me-2"></i> Configuração do Relatório</span>
-        <button type="button" class="btn btn-sm btn-eb" id="btnGerarRelatorio"><i class="bi bi-play-fill"></i> Gerar Relatório</button>
+        <button type="button" class="btn btn-lg btn-success shadow-sm px-4 py-2 fw-bold" id="btnGerarRelatorio" style="font-size:1rem;"><i class="bi bi-play-fill"></i> Gerar Relatório</button>
     </div>
     <div class="card-body bg-light">
         <div class="row g-3">
-            <div class="col-md-3">
-                <label class="form-label">1. Base de Dados</label>
+            <div class="col-md-4">
+                <label class="form-label fw-bold">1. Base de Dados</label>
                 <select id="selView" class="form-select select2-basic">
                     <option value="" selected disabled>Selecionar...</option>
                     <?php foreach($viewOptions as $val => $lab): ?>
@@ -49,8 +49,8 @@ $viewOptions = [
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">2. Agrupar Por</label>
+            <div class="col-md-4">
+                <label class="form-label fw-bold">2. Agrupar Por</label>
                 <select id="selGroup" class="form-select select2-basic">
                     <option value="" selected disabled>Selecionar...</option>
                     <?php foreach($groupOptions as $val => $lab): ?>
@@ -58,33 +58,31 @@ $viewOptions = [
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">3. Parâmetros (Medidas)</label>
+            <div class="col-md-4">
+                <label class="form-label fw-bold">3. Parâmetros (Medidas)</label>
                 <select id="selMeasures" class="form-control filtro-dinamico" multiple="multiple" style="width: 100%;">
                     <!-- Dinâmico via JS -->
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">4. Colunas de Identificação</label>
+        </div>
+
+        <hr class="my-3">
+
+        <div class="row g-3 mb-3">
+            <div class="col-12 mb-1">
+                <span class="text-muted small fw-bold text-uppercase"><i class="bi bi-tag"></i> Colunas de Identificação (Opcional)</span>
+            </div>
+            <div class="col-md-6">
                 <select id="selExtraCols" class="form-control filtro-dinamico" multiple="multiple" style="width: 100%;">
                     <?php foreach($filterCols as $val => $lab): ?>
                         <option value="<?php echo $val; ?>"><?php echo $lab; ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-md-3">
-                <label class="form-label">5. Ordenação</label>
-                <select id="selOrder" class="form-select select2-basic">
-                    <option value="" selected disabled>Selecionar...</option>
-                    <option value="label ASC">Ordem Alfabética</option>
-                    <option value="total DESC">Maior Valor Total</option>
-                    <option value="total ASC">Menor Valor Total</option>
-                </select>
-            </div>
         </div>
-        
-        <hr class="my-4">
-        
+
+        <hr class="my-3">
+
         <div class="row g-3">
             <div class="col-12 mb-2">
                 <span class="text-muted small fw-bold text-uppercase"><i class="bi bi-funnel"></i> Filtros Opcionais</span>
@@ -252,75 +250,75 @@ document.addEventListener("DOMContentLoaded", function () {
         let measures = $('#selMeasures').val();
         if(!measures || measures.length === 0) { alert('Por favor, selecione ao menos um parâmetro (Passo 3).'); return; }
 
-        let order = $('#selOrder').val();
-        if(!order) { alert('Por favor, selecione a Ordenação (Passo 5).'); return; }
-
         let extraCols = $('#selExtraCols').val() || [];
 
-        let payload = {
+        let basePayload = {
             view: view,
             group: group,
             measures: measures,
-            extraCols: extraCols,
-            order: order,
             filters: {}
         };
-        $('.filtro-dinamico').each(function() { 
-            let n = $(this).attr('name'); 
+        $('.filtro-dinamico').each(function() {
+            let n = $(this).attr('name');
             if(!n) return;
-            let vals = $(this).val(); 
-            if(vals && vals.length > 0) payload.filters[n] = vals; 
+            let vals = $(this).val();
+            if(vals && vals.length > 0) basePayload.filters[n] = vals;
         });
+
+        let chartPayload = jQuery.extend(true, {}, basePayload);
+        let tablePayload = jQuery.extend(true, {}, basePayload, { extraCols: extraCols });
 
         $('#reportEmpty').hide();
         $('#reportResult').hide();
-        
-        $.ajax({
-            url: 'api_relatorios.php', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
-            success: function(resp) {
-                if(resp.error) { alert("Erro no backend: " + resp.error); return; }
-                if(dtRelatorio) { dtRelatorio.destroy(); $('#tblHeader').empty(); $('#tblFooter').empty(); }
-                
-                // Construir Header
-                let headerHtml = '';
-                resp.identColumns.forEach(ic => { headerHtml += '<th>'+ic.label+'</th>'; });
-                resp.columns.forEach(c => { headerHtml += '<th>'+c.label+'</th>'; });
-                $('#tblHeader').html(headerHtml);
 
-                // Configurar Datatable
-                let columnsArr = [];
-                resp.identColumns.forEach(ic => { columnsArr.push({ data: ic.key }); });
-                resp.columns.forEach(c => { 
-                    columnsArr.push({ 
-                        data: c.key, 
-                        render: (v, type) => renderMoney(v, type)
-                    }); 
+        $.when($.ajax({ url: 'api_relatorios.php', type: 'POST', contentType: 'application/json', data: JSON.stringify(chartPayload) }),
+               $.ajax({ url: 'api_relatorios.php', type: 'POST', contentType: 'application/json', data: JSON.stringify(tablePayload) }))
+         .done(function(chartResp, tableResp) {
+            let chartData = chartResp[0];
+            let tableData = tableResp[0];
+
+            if(chartData.error || tableData.error) { alert("Erro no backend: " + (chartData.error || tableData.error)); return; }
+            if(dtRelatorio) { dtRelatorio.destroy(); $('#tblHeader').empty(); $('#tblFooter').empty(); }
+
+            // Construir Header
+            let headerHtml = '';
+            tableData.identColumns.forEach(ic => { headerHtml += '<th>'+ic.label+'</th>'; });
+            tableData.columns.forEach(c => { headerHtml += '<th>'+c.label+'</th>'; });
+            $('#tblHeader').html(headerHtml);
+
+            // Configurar Datatable
+            let columnsArr = [];
+            tableData.identColumns.forEach(ic => { columnsArr.push({ data: ic.key }); });
+            tableData.columns.forEach(c => {
+                columnsArr.push({
+                    data: c.key,
+                    render: (v, type) => renderMoney(v, type)
                 });
+            });
 
-                dtRelatorio = $('#tblRelatorio').DataTable({
-                    "data": resp.data,
-                    "columns": columnsArr,
-                    "language": { "url": "assets/plugins/datatables/pt-BR.json" },
-                    "dom": '<"dt-controls-row"lBf>rtip',
-                    "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-spreadsheet"></i> Exportar XLSX', className: 'btn btn-success btn-sm', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }]
-                });
+            dtRelatorio = $('#tblRelatorio').DataTable({
+                "data": tableData.data,
+                "columns": columnsArr,
+                "language": { "url": "assets/plugins/datatables/pt-BR.json" },
+                "dom": '<"dt-controls-row"lBf>rtip',
+                "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-spreadsheet"></i> Exportar XLSX', className: 'btn btn-success btn-sm', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }]
+            });
 
-                // Footer Totais
-                let footerHtml = '';
-                for(let i=0; i<resp.identColumns.length; i++) {
-                    footerHtml += '<td>'+(i===0 ? 'TOTAIS' : '')+'</td>';
-                }
-                resp.columns.forEach(c => { footerHtml += '<td>'+renderMoney(resp.totals[c.key])+'</td>'; });
-                $('#tblFooter').html(footerHtml);
-
-                // Renderizar Gráfico
-                renderChart(resp);
-
-                $('#reportResult').fadeIn();
-            },
-            error: function() {
-                alert("Erro crítico ao gerar relatório. Verifique a conexão.");
+            // Footer Totais
+            let footerHtml = '';
+            for(let i=0; i<tableData.identColumns.length; i++) {
+                footerHtml += '<td>'+(i===0 ? 'TOTAIS' : '')+'</td>';
             }
+            tableData.columns.forEach(c => { footerHtml += '<td>'+renderMoney(tableData.totals[c.key])+'</td>'; });
+            $('#tblFooter').html(footerHtml);
+
+            // Renderizar Gráfico com dados SEM extraCols
+            renderChart(chartData);
+
+            $('#reportResult').fadeIn();
+        })
+        .fail(function() {
+            alert("Erro crítico ao gerar relatório. Verifique a conexão.");
         });
     });
 
