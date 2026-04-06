@@ -25,7 +25,7 @@ $filterCols = [
 
 <div id="formFiltros" class="card mb-4 border-0 shadow-sm" style="border-radius: 8px;">
     <div class="card-header bg-white font-weight-bold d-flex justify-content-between align-items-center" style="border-bottom: 2px solid var(--eb-green-light); color: var(--eb-green-dark);">
-        <span><i class="bi bi-funnel-fill me-2"></i> Filtros de Saldos</span>
+        <span><i class="bi bi-funnel-fill me-2"></i> Filtros (Saldos a Liquidar)</span>
         <div>
             <span class="text-muted small me-3" id="status-sync"><i class="bi bi-check-circle-fill text-success"></i> Pronto</span>
             <button type="button" class="btn btn-sm btn-outline-secondary me-2" id="limparTodos"><i class="bi bi-eraser-fill"></i> Limpar Filtros</button>
