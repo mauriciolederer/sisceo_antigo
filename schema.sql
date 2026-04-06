@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS `sisgeo` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `sisgeo`;
+CREATE DATABASE IF NOT EXISTS `sisceo` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `sisceo`;
 
 -- Tabela: Notas de Crédito
 CREATE TABLE IF NOT EXISTS `tb_nc` (

@@ -59,7 +59,7 @@
                     <a href="upload.php" class="text-warning"><i class="bi bi-cloud-arrow-up-fill"></i> <span>Carregar dados</span></a>
                 </li>
                 <li class="<?= ($activePage == 'admin.php') ? 'active':''; ?>">
-                    <a href="admin.php" class="text-warning"><i class="bi bi-gear-fill"></i> <span>Painel de Comando</span></a>
+                    <a href="admin.php" class="text-warning"><i class="bi bi-gear-fill"></i> <span>Configuração</span></a>
                 </li>
                 <?php endif; ?>
                 

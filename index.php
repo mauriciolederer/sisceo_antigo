@@ -58,7 +58,7 @@ include 'includes/sidebar.php';
 <!-- ===== BLOCO A: CRÉDITOS DO ANO ===== -->
 <h5 class="mb-3 mt-4" style="color: var(--eb-green-dark); font-weight: 700; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Créditos do Ano</h5>
 <div class="row g-3 mb-4">
-    <div class="col"><div class="kpi-card h-100 kpi-card-gold"><div class="kpi-content"><span class="kpi-title">Recebido (Total)</span><span class="kpi-value">R$ <span id="k_cred_receb">...</span></span><span class="kpi-sub">Referência 100%</span></div><div class="kpi-icon"></div></div></div>
+    <div class="col"><div class="kpi-card h-100 kpi-card-gold"><div class="kpi-content"><span class="kpi-title">Recebido (Total)</span><span class="kpi-value">R$ <span id="k_cred_receb">...</span></span><span class="kpi-sub"></span></div><div class="kpi-icon"></div></div></div>
     <div class="col"><div class="kpi-card h-100" style="border-left-color: #17a2b8;"><div class="kpi-content"><span class="kpi-title">Disponível</span><span class="kpi-value text-info">R$ <span id="k_cred_disp">...</span></span><span class="kpi-sub" id="p_cred_disp">...</span></div><div class="kpi-icon"></div></div></div>
     <div class="col"><div class="kpi-card h-100"><div class="kpi-content"><span class="kpi-title">Empenhado</span><span class="kpi-value text-success">R$ <span id="k_cred_emp">...</span></span><span class="kpi-sub" id="p_cred_emp">...</span></div><div class="kpi-icon"></div></div></div>
     <div class="col"><div class="kpi-card h-100" style="border-left-color: #ffc107;"><div class="kpi-content"><span class="kpi-title">A Liquidar</span><span class="kpi-value text-warning">R$ <span id="k_cred_aliq">...</span></span><span class="kpi-sub" id="p_cred_aliq">...</span></div></div></div>

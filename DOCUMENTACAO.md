@@ -8,7 +8,7 @@ O **SisCEO** é uma plataforma analítica desenvolvida para centralizar, monitor
 ### 1. Arquitetura e Tecnologia
 O sistema segue uma arquitetura **Client-Server** desacoplada via APIs internas:
 *   **Backend:** PHP 8.1+ com PDO para persistência de dados.
-*   **Banco de Dados:** MySQL/MariaDB (Schema: `sisgeo`).
+*   **Banco de Dados:** MySQL/MariaDB (Schema: `sisceo`).
 *   **Frontend:** HTML5, Vanilla CSS, Bootstrap 5.
 *   **Interatividade:** jQuery e AJAX para carregamento assíncrono.
 *   **Visualização:** Highcharts (Gráficos) e DataTables (Tabelas Analíticas).

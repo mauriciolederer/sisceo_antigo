@@ -10,13 +10,14 @@ $filterCols = [
 ];
 
 $groupOptions = [
-    'gu' => 'Grandes Unidades (GU)',
-    'om' => 'Organizações Militares (OM)',
-    'gestao' => 'Gestão',
+    'nome_da_meta' => 'Metas',
+    'gestao' => 'Gestão',    
     'po_acao' => 'Ações Setoriais',
     'pi' => 'Planos Internos (PI)',
-    'nome_da_meta' => 'Metas do Comandante',
-    'classe_secao' => 'Classes/Seções'
+    'classe_secao' => 'Classes/Seções',
+    'grupo' => 'Grupos',
+    'gu' => 'Grandes Unidades (GU)',
+    'om' => 'Organizações Militares (OM)'
 ];
 
 $viewOptions = [

@@ -18,7 +18,7 @@ $filterCols = [
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="m-0 font-weight-bold" style="color: var(--eb-green-dark); font-weight: 700;">
-        <i class="bi bi-list-columns-reverse me-2"></i> Notas de Empenho Detalhadas
+        <i class="bi bi-list-columns-reverse me-2"></i> Notas de Empenho com Itens
     </h4>
 </div>
 
