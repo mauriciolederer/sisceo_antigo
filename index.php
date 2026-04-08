@@ -16,6 +16,14 @@ $filterCols = [
     'nd' => 'ND'
 ];
 
+// Data real do último upload
+try {
+    $cfg_upload = $pdo->query("SELECT valor FROM tb_configuracoes WHERE chave='ultimo_upload'")->fetchColumn();
+    $data_upload = $cfg_upload ? date('d/m/Y H:i', strtotime($cfg_upload)) : 'Nunca atualizado';
+} catch(Exception $e) {
+    $data_upload = date('d/m/Y');
+}
+
 include 'includes/header.php';
 include 'includes/sidebar.php';
 ?>
@@ -26,7 +34,7 @@ include 'includes/sidebar.php';
         <i class="bi bi-speedometer2 me-2"></i> Visão Geral da Execução Orçamentária
     </h4>
     <div>
-        <span class="badge bg-light text-dark border me-2 py-2 px-3 shadow-sm"><i class="bi bi-calendar3 me-1"></i> Atualizado em: <?php echo date('d/m/Y'); ?></span>
+        <span class="badge bg-light text-dark border me-2 py-2 px-3 shadow-sm"><i class="bi bi-cloud-arrow-up me-1"></i> Atualizado em: <?php echo $data_upload; ?></span>
     </div>
 </div>
 

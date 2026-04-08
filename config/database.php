@@ -1,7 +1,7 @@
 <?php
 // Configurações de Conexão PDO - MySQL Laragon (Off-line)
 $host = '127.0.0.1';
-$db   = 'sisceo';
+$db   = 'sisceo_um';
 $user = 'root';
 $pass = ''; // Senha padrão vazia
 $charset = 'utf8mb4';

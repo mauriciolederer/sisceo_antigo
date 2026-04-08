@@ -37,12 +37,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // Atualiza último login
                 $stmt_up = $pdo->prepare("UPDATE tb_usuarios SET ultimo_login = NOW() WHERE id = ?");
                 $stmt_up->execute([$user['id']]);
-                
+
+                // Registrar log de acesso
+                try {
+                    $stmt_log = $pdo->prepare("INSERT INTO tb_logs_acesso (id_usuario, nome, login, perfil, ip, user_agent) VALUES (?,?,?,?,?,?)");
+                    $stmt_log->execute([
+                        $user['id'],
+                        $user['nome'],
+                        $user['login'],
+                        $user['perfil_nome'],
+                        $_SERVER['REMOTE_ADDR'] ?? 'desconhecido',
+                        substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 500)
+                    ]);
+                } catch(Exception $e) { /* Não impede o login */ }
+
+                // Carregar vínculos (suporte múltiplos)
+                require_once __DIR__ . '/auth.php';
+                $vinculos = Auth::loadVinculos($pdo, $user['id']);
+
                 session_regenerate_id(true);
                 $_SESSION['usuario_id'] = $user['id'];
-                $_SESSION['nome'] = $user['nome'];
-                $_SESSION['perfil'] = $user['perfil_nome'];
-                $_SESSION['vinculo'] = $user['vinculo'];
+                $_SESSION['nome']       = $user['nome'];
+                $_SESSION['perfil']     = $user['perfil_nome'];
+                $_SESSION['vinculo']    = $user['vinculo']; // retrocompat
+                $_SESSION['vinculos']   = $vinculos;        // novo: array
                 header("Location: index.php");
                 exit;
             }

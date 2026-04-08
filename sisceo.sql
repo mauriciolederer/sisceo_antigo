@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Apr 04, 2026 at 10:51 PM
+-- Generation Time: Apr 08, 2026 at 12:38 AM
 -- Server version: 5.7.44
 -- PHP Version: 7.3.31
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `sisceo`
+-- Database: `sisceo_um`
 --
 
 -- --------------------------------------------------------
@@ -332,6 +332,25 @@ INSERT INTO `tb_cad_om` (`id`, `nome`) VALUES
 (17, 'H Ge Curitiba'),
 (32, 'H Gu Florianópolis'),
 (18, 'Pq R Mnt/5');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tb_configuracoes`
+--
+
+CREATE TABLE `tb_configuracoes` (
+  `chave` varchar(60) NOT NULL,
+  `valor` text,
+  `atualizado_em` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
+-- Dumping data for table `tb_configuracoes`
+--
+
+INSERT INTO `tb_configuracoes` (`chave`, `valor`, `atualizado_em`) VALUES
+('ultimo_upload', NULL, '2026-04-08 00:26:27');
 
 -- --------------------------------------------------------
 
@@ -2484,6 +2503,23 @@ INSERT INTO `tb_creditos_ano` (`id`, `ug_aux`, `gestao_macro`, `gestao`, `gu`, `
 (2069, '1675247', 'COLOG', 'Fiscalização de Produtos Controlados', '15ª Bda Inf Mec', '15º B Log', '167524', '15 BATALHAO LOGISTICO', '6112', '2919', '52921', '05', '125', '6112', '2919', '0000', 'REGISTRO E FISCALIZACAO DE PRODUTOS CONTROLADOS - DESPESAS DIVERSAS', '167524', '232180', 'E3PCOPFDIAR', '1', 'PRIMARIO OBRIGATORIO', '339015', 0.00, 0.00, 137.50, 3212.50, NULL, 3350.00, 0.00, 3350.00, 3212.50, 137.50, 'Fiscalização de Produtos Controlados', 'FUNDO DO EXÉRCITO - COLOG (Diretor de Fiscalização Produtos Controlados (DFPC))', 0.40, 0.20, 'Seção de Operações e Fiscalização', 'Operações (SFPC)', NULL, '0', NULL, 'Sem PDR'),
 (2070, '1675248', 'COLOG', 'Fiscalização de Produtos Controlados', '15ª Bda Inf Mec', '15º B Log', '167524', '15 BATALHAO LOGISTICO', '6112', '2919', '52921', '05', '125', '6112', '2919', '0001', 'LOGISTICA DE MANUTENCAO DE VIATURAS', '167504', '232182', 'E5PCFSCGRM9', '1', 'PRIMARIO OBRIGATORIO', '339030', 21006.29, 0.00, 4596.62, NULL, NULL, 25602.91, 21006.29, 4596.62, 0.00, 25602.91, 'Fiscalização de Produtos Controlados', 'FUNDO DO EXÉRCITO - COLOG (Chefe de Material (Ch Mat))', 0.40, 0.20, 'Seção Administrativa', 'Atividades Correntes (SFPC)', NULL, '0', NULL, 'Sem PDR'),
 (2071, '1675249', 'COLOG', 'Fiscalização de Produtos Controlados', '15ª Bda Inf Mec', '15º B Log', '167524', '15 BATALHAO LOGISTICO', '6112', '2919', '52921', '05', '125', '6112', '2919', '0001', 'LOGISTICA DE MANUTENCAO DE VIATURAS', '167504', '232182', 'E5PCFSCGRM9', '1', 'PRIMARIO OBRIGATORIO', '339039', 5000.00, 0.00, NULL, NULL, NULL, 5000.00, 5000.00, 0.00, 0.00, 5000.00, 'Fiscalização de Produtos Controlados', 'FUNDO DO EXÉRCITO - COLOG (Chefe de Material (Ch Mat))', 0.40, 0.20, 'Seção Administrativa', 'Atividades Correntes (SFPC)', NULL, '0', NULL, 'Sem PDR');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tb_logs_acesso`
+--
+
+CREATE TABLE `tb_logs_acesso` (
+  `id` int(11) NOT NULL,
+  `id_usuario` int(11) DEFAULT NULL,
+  `nome` varchar(255) DEFAULT NULL,
+  `login` varchar(100) DEFAULT NULL,
+  `perfil` varchar(100) DEFAULT NULL,
+  `ip` varchar(60) DEFAULT NULL,
+  `user_agent` text,
+  `acessado_em` timestamp NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- --------------------------------------------------------
 
@@ -43593,13 +43629,36 @@ CREATE TABLE `tb_usuarios` (
 --
 
 INSERT INTO `tb_usuarios` (`id`, `nome`, `login`, `senha`, `id_perfil`, `vinculo`, `status`, `created_at`, `ultimo_login`) VALUES
-(1, 'Administrador Geral', 'admin', '$2y$10$w54swCkpRhwRvlG1.UGKIOsmOTQW5rTHoeAO.P7Hnn0dF4eOcdeqq', 1, NULL, 'Aprovado', '2026-03-28 23:17:37', '2026-04-04 13:36:08'),
+(1, 'Administrador Geral', 'admin', '$2y$10$w54swCkpRhwRvlG1.UGKIOsmOTQW5rTHoeAO.P7Hnn0dF4eOcdeqq', 1, NULL, 'Aprovado', '2026-03-28 23:17:37', '2026-04-07 21:19:36'),
 (2, 'MAURICIO LEDERER', '13788645814', '$2y$10$/KZIThcZAUZHqRM/m9/TSu6PMZ3ui5H9B6bKuP81JGCjjTk8UEVM2', 2, NULL, 'Aprovado', '2026-04-04 00:37:58', NULL),
 (3, 'MAURICIO', '12345678911', '$2y$10$qlwpngkKCJZwVwWH7zjvEeg/twYzIJK6aM3MfXKDz4fjqj4cX1Kiy', 6, '20º BIB', 'Aprovado', '2026-04-04 00:40:03', '2026-04-04 09:35:33'),
 (4, 'classei', '1111222233333', '$2y$10$6a5GQl3u3vEC0hc6Jhm6B.5inr.Vvu.R01oTkowjTgpcnoteePTUK', 4, 'Classe I', 'Aprovado', '2026-04-04 12:42:28', '2026-04-04 09:43:10'),
 (5, 'classeii', '3333333333', '$2y$10$JUMo/R28Ywb3B5NIEHP4setAKqgid4yjwfThsdxp4zS2siVG1cTMS', 4, 'Classe II', 'Aprovado', '2026-04-04 12:48:01', NULL),
 (6, 'pessoal', '2222222', '$2y$10$ZjpsiIWkWDVyq7E8pzzSBuGOpUAQjvRvjhjdEG5akWqgKapi3flXO', 3, 'Pessoal', 'Aprovado', '2026-04-04 12:49:16', '2026-04-04 09:49:50'),
 (7, 'saude', 'saude', '$2y$10$MX7yNtEh/YNtKWNwzXvJKeYcQT0y2ZBn.ucs01IYkhlRjbcKG/T1q', 3, 'Saúde', 'Aprovado', '2026-04-04 12:50:38', '2026-04-04 09:58:32');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tb_usuario_vinculos`
+--
+
+CREATE TABLE `tb_usuario_vinculos` (
+  `id` int(11) NOT NULL,
+  `id_usuario` int(11) NOT NULL,
+  `vinculo` varchar(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+--
+-- Dumping data for table `tb_usuario_vinculos`
+--
+
+INSERT INTO `tb_usuario_vinculos` (`id`, `id_usuario`, `vinculo`) VALUES
+(1, 3, '20º BIB'),
+(2, 4, 'Classe I'),
+(3, 5, 'Classe II'),
+(4, 6, 'Pessoal'),
+(5, 7, 'Saúde');
 
 --
 -- Indexes for dumped tables
@@ -43648,10 +43707,24 @@ ALTER TABLE `tb_cad_om`
   ADD UNIQUE KEY `nome` (`nome`);
 
 --
+-- Indexes for table `tb_configuracoes`
+--
+ALTER TABLE `tb_configuracoes`
+  ADD PRIMARY KEY (`chave`);
+
+--
 -- Indexes for table `tb_creditos_ano`
 --
 ALTER TABLE `tb_creditos_ano`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `tb_logs_acesso`
+--
+ALTER TABLE `tb_logs_acesso`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_usuario` (`id_usuario`),
+  ADD KEY `idx_data` (`acessado_em`);
 
 --
 -- Indexes for table `tb_metas_config`
@@ -43705,6 +43778,13 @@ ALTER TABLE `tb_usuarios`
   ADD KEY `id_perfil` (`id_perfil`);
 
 --
+-- Indexes for table `tb_usuario_vinculos`
+--
+ALTER TABLE `tb_usuario_vinculos`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_uv` (`id_usuario`,`vinculo`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
 
@@ -43749,6 +43829,12 @@ ALTER TABLE `tb_cad_om`
 --
 ALTER TABLE `tb_creditos_ano`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2072;
+
+--
+-- AUTO_INCREMENT for table `tb_logs_acesso`
+--
+ALTER TABLE `tb_logs_acesso`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `tb_metas_config`
@@ -43796,6 +43882,12 @@ ALTER TABLE `tb_saldos_liquidar`
 -- AUTO_INCREMENT for table `tb_usuarios`
 --
 ALTER TABLE `tb_usuarios`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `tb_usuario_vinculos`
+--
+ALTER TABLE `tb_usuario_vinculos`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --

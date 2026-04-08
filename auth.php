@@ -48,47 +48,51 @@ if (!isset($_SESSION['usuario_id']) && !in_array($current_page, $public_routes))
 
 class Auth {
     /**
-     * Retorna a string SQL de compartimentação
+     * Carrega os vínculos do usuário na sessão (chamado após login)
+     */
+    public static function loadVinculos($pdo, $id_usuario) {
+        $stmt = $pdo->prepare("SELECT vinculo FROM tb_usuario_vinculos WHERE id_usuario = ? ORDER BY vinculo ASC");
+        $stmt->execute([$id_usuario]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Retorna a string SQL de compartimentação (suporta múltiplos vínculos)
      */
     public static function getSecurityFilter($pdo, $table_name = null) {
         if (!isset($_SESSION['perfil'])) return " AND 1=0 "; // Segurança máxima se sessão sumir
         
-        $perfil = $_SESSION['perfil'];
-        $vinculo = $_SESSION['vinculo'];
+        $perfil  = $_SESSION['perfil'];
+        $vinculos = $_SESSION['vinculos'] ?? [];
+
+        // Compatibilidade retroativa: se 'vinculos' não existir, usar 'vinculo' antigo
+        if (empty($vinculos) && !empty($_SESSION['vinculo'])) {
+            $vinculos = [$_SESSION['vinculo']];
+        }
 
         if ($perfil === 'Administrador' || $perfil === 'Gestor RM') {
             return ""; // Acesso irrestrito
         }
 
-        if (empty($vinculo)) {
-            return " AND 1=0 "; // Se tem perfil restrito mas não tem vínculo, bloqueia
+        if (empty($vinculos)) {
+            return " AND 1=0 "; // Perfil restrito sem vínculo: bloqueia
         }
 
-        $vinculo_safe = $pdo->quote($vinculo);
+        // Construir lista segura de valores para IN (...)
+        $in_list = implode(',', array_map([$pdo, 'quote'], $vinculos));
 
         switch ($perfil) {
             case 'Gestor Escalão':
-                return " AND `gestao` = " . $vinculo_safe;
+                return " AND `gestao` IN (" . $in_list . ")";
             case 'Gestor Seção':
-                if ($table_name === 'tb_ne_itens') {
-                    // tb_ne_itens possui classe_secao, então ok
-                    return " AND `classe_secao` = " . $vinculo_safe;
-                }
-                return " AND `classe_secao` = " . $vinculo_safe;
+                return " AND `classe_secao` IN (" . $in_list . ")";
             case 'Gestor GU':
-                if ($table_name === 'tb_ne_itens') {
-                    return " AND `gu` = " . $vinculo_safe;
-                }
-                return " AND `gu` = " . $vinculo_safe;
+                return " AND `gu` IN (" . $in_list . ")";
             case 'Gestor OM':
-                if ($table_name === 'tb_ne_itens') {
-                    // tb_ne_itens não possui a coluna om corretamente formatada. Usar codug mapeado da tb_creditos_ano
-                    return " AND `codug` IN (SELECT DISTINCT `ug` FROM `tb_creditos_ano` WHERE `om` = " . $vinculo_safe . ")";
-                } elseif ($table_name === 'tb_saldos_liquidar') {
-                    // tb_saldos_liquidar usa nomenclatura por extenso na om. Usamos codug como ponte segura.
-                    return " AND `codug` IN (SELECT DISTINCT `ug` FROM `tb_creditos_ano` WHERE `om` = " . $vinculo_safe . ")";
+                if ($table_name === 'tb_ne_itens' || $table_name === 'tb_saldos_liquidar') {
+                    return " AND `codug` IN (SELECT DISTINCT `ug` FROM `tb_creditos_ano` WHERE `om` IN (" . $in_list . "))";
                 }
-                return " AND `om` = " . $vinculo_safe;
+                return " AND `om` IN (" . $in_list . ")";
             default:
                 return " AND 1=0 ";
         }

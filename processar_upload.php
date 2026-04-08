@@ -88,6 +88,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                 }
                 
                 $pdo->commit();
+
+                // Registrar data/hora do upload
+                try {
+                    $pdo->exec("INSERT INTO tb_configuracoes (chave, valor) VALUES ('ultimo_upload', NOW()) ON DUPLICATE KEY UPDATE valor = NOW(), atualizado_em = NOW()");
+                } catch(Exception $e) { /* não crítico */ }
+
                 echo "<script>alert('Sucesso: Dados atualizados.'); window.location.href='index.php';</script>";
 
             } catch (Exception $e) {

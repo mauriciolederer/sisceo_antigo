@@ -3,7 +3,7 @@ require_once 'auth.php';
 Auth::requireAdmin();
 header('Content-Type: application/json; charset=utf-8');
 
-$type = $_REQUEST['type'] ?? '';
+$type   = $_REQUEST['type'] ?? '';
 $action = $_REQUEST['action'] ?? '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_verify($_POST['csrf_token'] ?? '')) {
@@ -12,9 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$id = (int)($_REQUEST['id'] ?? 0);
+$id    = (int)($_REQUEST['id'] ?? 0);
 $table = preg_replace('/[^a-z]/', '', $_REQUEST['table'] ?? '');
-$nome = trim($_POST['nome'] ?? '');
+$nome  = trim($_POST['nome'] ?? '');
 
 $allowedTables = ['gestao', 'escalao', 'om', 'gu', 'classe', 'grupo'];
 
@@ -24,22 +24,48 @@ try {
         if ($action === 'aprovar') {
             $stmt = $pdo->prepare("UPDATE tb_usuarios SET status = 'Aprovado' WHERE id = ?");
             $stmt->execute([$id]);
+
         } elseif ($action === 'editar') {
             $id_perfil = (int)($_POST['id_perfil'] ?? 0);
-            $vinculo = trim($_POST['vinculo'] ?? '');
+            
+            // Suporte a múltiplos vínculos (array) ou vínculo único legado
+            $vinculos_raw = $_POST['vinculos'] ?? [];
+            if (!is_array($vinculos_raw)) {
+                $vinculos_raw = !empty($vinculos_raw) ? [$vinculos_raw] : [];
+            }
+            $vinculos = array_filter(array_map('trim', $vinculos_raw));
+
             if ($id_perfil) {
-                $stmt = $pdo->prepare("UPDATE tb_usuarios SET id_perfil = ?, vinculo = ?, status = 'Aprovado' WHERE id = ?");
-                $stmt->execute([$id_perfil, empty($vinculo) ? null : $vinculo, $id]);
+                // Atualizar perfil e status
+                $stmt = $pdo->prepare("UPDATE tb_usuarios SET id_perfil = ?, status = 'Aprovado' WHERE id = ?");
+                $stmt->execute([$id_perfil, $id]);
+
+                // Substituir vínculos na tabela many-to-many
+                $pdo->prepare("DELETE FROM tb_usuario_vinculos WHERE id_usuario = ?")->execute([$id]);
+                if (!empty($vinculos)) {
+                    $stmt_v = $pdo->prepare("INSERT IGNORE INTO tb_usuario_vinculos (id_usuario, vinculo) VALUES (?, ?)");
+                    foreach ($vinculos as $v) {
+                        $stmt_v->execute([$id, $v]);
+                    }
+                    // Atualizar coluna legada com o primeiro vínculo
+                    $stmt_leg = $pdo->prepare("UPDATE tb_usuarios SET vinculo = ? WHERE id = ?");
+                    $stmt_leg->execute([reset($vinculos), $id]);
+                } else {
+                    $pdo->prepare("UPDATE tb_usuarios SET vinculo = NULL WHERE id = ?")->execute([$id]);
+                }
             } else {
                 echo json_encode(['success' => false, 'error' => 'Perfil inválido.']);
                 exit;
             }
+
         } elseif ($action === 'bloquear') {
             $stmt = $pdo->prepare("UPDATE tb_usuarios SET status = 'Bloqueado' WHERE id = ?");
             $stmt->execute([$id]);
+
         } elseif ($action === 'excluir') {
             $stmt = $pdo->prepare("DELETE FROM tb_usuarios WHERE id = ? AND login != 'admin'");
             $stmt->execute([$id]);
+
         } elseif ($action === 'reset') {
             $hash = password_hash('Exército@123', PASSWORD_DEFAULT);
             $stmt = $pdo->prepare("UPDATE tb_usuarios SET senha = ? WHERE id = ?");
@@ -79,11 +105,11 @@ try {
 
     // SALVAR LINHA DE META (UPDATE)
     elseif ($type === 'meta_save') {
-        $meta_id   = (int)($_POST['id'] ?? 0);
-        $data_lim  = preg_replace('/[^0-9\-]/', '', $_POST['data_limite'] ?? '');
-        $emp_cred  = (float)($_POST['emp_cred'] ?? 0);
-        $liq_cred  = (float)($_POST['liq_cred'] ?? 0);
-        $liq_rpnp  = (float)($_POST['liq_rpnp'] ?? 0);
+        $meta_id  = (int)($_POST['id'] ?? 0);
+        $data_lim = preg_replace('/[^0-9\-]/', '', $_POST['data_limite'] ?? '');
+        $emp_cred = (float)($_POST['emp_cred'] ?? 0);
+        $liq_cred = (float)($_POST['liq_cred'] ?? 0);
+        $liq_rpnp = (float)($_POST['liq_rpnp'] ?? 0);
         if ($meta_id && $data_lim) {
             $stmt = $pdo->prepare("UPDATE tb_metas_config SET data_limite=?, emp_cred=?, liq_cred=?, liq_rpnp=? WHERE id=?");
             $stmt->execute([$data_lim, $emp_cred, $liq_cred, $liq_rpnp, $meta_id]);
@@ -95,11 +121,11 @@ try {
 
     // ADICIONAR NOVO MARCO DE META
     elseif ($type === 'meta_add') {
-        $grupo     = trim($_POST['meta_grupo'] ?? '');
-        $data_lim  = preg_replace('/[^0-9\-]/', '', $_POST['data_limite'] ?? '');
-        $emp_cred  = (float)($_POST['emp_cred'] ?? 0);
-        $liq_cred  = (float)($_POST['liq_cred'] ?? 0);
-        $liq_rpnp  = (float)($_POST['liq_rpnp'] ?? 0);
+        $grupo    = trim($_POST['meta_grupo'] ?? '');
+        $data_lim = preg_replace('/[^0-9\-]/', '', $_POST['data_limite'] ?? '');
+        $emp_cred = (float)($_POST['emp_cred'] ?? 0);
+        $liq_cred = (float)($_POST['liq_cred'] ?? 0);
+        $liq_rpnp = (float)($_POST['liq_rpnp'] ?? 0);
         if ($grupo && $data_lim) {
             $stmt = $pdo->prepare("INSERT INTO tb_metas_config (meta_grupo, data_limite, emp_cred, liq_cred, liq_rpnp) VALUES (?,?,?,?,?)");
             $stmt->execute([$grupo, $data_lim, $emp_cred, $liq_cred, $liq_rpnp]);
@@ -119,6 +145,36 @@ try {
         } else {
             echo json_encode(['success' => false, 'error' => 'ID inválido.']);
         }
+    }
+
+    // LISTAR LOGS DE ACESSO
+    elseif ($type === 'log_list') {
+        $limite = min((int)($_GET['limite'] ?? 50), 500);
+        $filtro = trim($_GET['filtro'] ?? '');
+        
+        $where  = '';
+        $params = [];
+        if ($filtro) {
+            $where  = " WHERE nome LIKE ? OR login LIKE ? OR perfil LIKE ?";
+            $params = ["%$filtro%", "%$filtro%", "%$filtro%"];
+        }
+        
+        $sql  = "SELECT id, id_usuario, nome, login, perfil, ip, user_agent,
+                        DATE_FORMAT(acessado_em, '%d/%m/%Y %H:%i') AS acessado_em_fmt
+                 FROM tb_logs_acesso
+                 $where
+                 ORDER BY acessado_em DESC
+                 LIMIT $limite";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode(['success' => true, 'data' => $data]);
+    }
+
+    // LIMPAR LOGS DE ACESSO
+    elseif ($type === 'log_clear') {
+        $pdo->exec("TRUNCATE TABLE tb_logs_acesso");
+        echo json_encode(['success' => true]);
     }
 
     else {

@@ -10,18 +10,36 @@ $perfis = $pdo->query("SELECT * FROM tb_perfis ORDER BY id ASC")->fetchAll();
 
 $tabelasCad = [
     'gestao' => 'Gestão',
-    'om' => 'OM',
-    'gu' => 'GU',
+    'om'     => 'OM',
+    'gu'     => 'GU',
     'classe' => 'Classe/Seção',
-    'grupo' => 'Grupo'
+    'grupo'  => 'Grupo'
 ];
 
 $dic = [
-    'Gestor OM' => $pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
-    'Gestor GU' => $pdo->query("SELECT nome FROM tb_cad_gu ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
-    'Gestor Seção' => $pdo->query("SELECT nome FROM tb_cad_classe ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
+    'Gestor OM'      => $pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
+    'Gestor GU'      => $pdo->query("SELECT nome FROM tb_cad_gu ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
+    'Gestor Seção'   => $pdo->query("SELECT nome FROM tb_cad_classe ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
     'Gestor Escalão' => $pdo->query("SELECT nome FROM tb_cad_gestao ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN)
 ];
+
+// Info do Servidor
+$php_version      = phpversion();
+$target_exts = ['pdo_mysql','mysqli','curl','mbstring','gd','openssl','xml','zip','intl','json'];
+$php_extensions   = implode(', ', array_filter(get_loaded_extensions(), function($e) use ($target_exts) {
+    return in_array($e, $target_exts);
+}));
+$server_software  = $_SERVER['SERVER_SOFTWARE'] ?? 'Não disponível';
+$apache_version   = function_exists('apache_get_version') ? apache_get_version() : $server_software;
+try {
+    $mysql_version = $pdo->query("SELECT VERSION()")->fetchColumn();
+} catch(Exception $e) {
+    $mysql_version = 'Não disponível';
+}
+$upload_max       = ini_get('upload_max_filesize');
+$post_max         = ini_get('post_max_size');
+$memory_limit     = ini_get('memory_limit');
+$max_exec_time    = ini_get('max_execution_time') . 's';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -32,17 +50,24 @@ $dic = [
 
 <ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist">
   <li class="nav-item" role="presentation">
-    <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users-pane" type="button" role="tab">Gerenciar Usuários</button>
+    <button class="nav-link active" id="users-tab" data-bs-toggle="tab" data-bs-target="#users-pane" type="button" role="tab"><i class="bi bi-people-fill me-1"></i>Gerenciar Usuários</button>
   </li>
   <li class="nav-item" role="presentation">
-    <button class="nav-link" id="catalog-tab" data-bs-toggle="tab" data-bs-target="#catalog-pane" type="button" role="tab">Cadastros Base</button>
+    <button class="nav-link" id="catalog-tab" data-bs-toggle="tab" data-bs-target="#catalog-pane" type="button" role="tab"><i class="bi bi-database-add me-1"></i>Cadastros Base</button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link" id="metas-tab" data-bs-toggle="tab" data-bs-target="#metas-pane" type="button" role="tab"><i class="bi bi-bullseye me-1"></i>Gestão de Metas</button>
   </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs-pane" type="button" role="tab"><i class="bi bi-clock-history me-1"></i>Logs de Acesso</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="servidor-tab" data-bs-toggle="tab" data-bs-target="#servidor-pane" type="button" role="tab"><i class="bi bi-server me-1"></i>Servidor</button>
+  </li>
 </ul>
 
 <div class="tab-content" id="adminTabsContent">
+
   <!-- ABA USUÁRIOS -->
   <div class="tab-pane fade show active" id="users-pane" role="tabpanel">
     <div class="card border-0 shadow-sm">
@@ -54,13 +79,18 @@ $dic = [
                             <th>Militares</th>
                             <th>Login</th>
                             <th>Perfil / Papel</th>
-                            <th>Vínculo</th>
+                            <th>Vínculos</th>
                             <th>Situação</th>
                             <th class="text-end">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach($usuarios as $u): ?>
+                        <?php foreach($usuarios as $u):
+                            // Buscar vínculos do usuário
+                            $stmt_v = $pdo->prepare("SELECT vinculo FROM tb_usuario_vinculos WHERE id_usuario = ? ORDER BY vinculo ASC");
+                            $stmt_v->execute([$u['id']]);
+                            $user_vinculos = $stmt_v->fetchAll(PDO::FETCH_COLUMN);
+                        ?>
                         <tr>
                             <td>
                                 <div class="fw-bold"><?php echo e($u['nome']); ?></div>
@@ -68,7 +98,15 @@ $dic = [
                             </td>
                             <td><?php echo e($u['login']); ?></td>
                             <td><span class="badge bg-secondary"><?php echo e($u['perfil_nome']); ?></span></td>
-                            <td><?php echo e($u['vinculo'] ?? '-'); ?></td>
+                            <td style="max-width:200px;">
+                                <?php if(empty($user_vinculos)): ?>
+                                    <span class="text-muted small">-</span>
+                                <?php else: ?>
+                                    <?php foreach($user_vinculos as $vk): ?>
+                                        <span class="badge bg-light text-dark border me-1 mb-1" style="font-size:0.72rem;"><?php echo e($vk); ?></span>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </td>
                             <td>
                                 <?php 
                                     $c = 'secondary';
@@ -83,7 +121,12 @@ $dic = [
                                     <button class="btn btn-sm btn-success btn-user-action" data-id="<?php echo $u['id']; ?>" data-action="aprovar" title="Aprovar"><i class="bi bi-check-lg"></i></button>
                                 <?php endif; ?>
                                 
-                                <button class="btn btn-sm btn-info text-white btn-edit-user" data-id="<?php echo $u['id']; ?>" data-perfil="<?php echo $u['id_perfil'] ?? ''; ?>" data-nomeperfil="<?php echo e($u['perfil_nome'] ?? ''); ?>" data-vinculo="<?php echo e($u['vinculo'] ?? ''); ?>" title="Editar Perfil"><i class="bi bi-pencil-square"></i></button>
+                                <button class="btn btn-sm btn-info text-white btn-edit-user"
+                                    data-id="<?php echo $u['id']; ?>"
+                                    data-perfil="<?php echo $u['id_perfil'] ?? ''; ?>"
+                                    data-nomeperfil="<?php echo e($u['perfil_nome'] ?? ''); ?>"
+                                    data-vinculos="<?php echo e(json_encode($user_vinculos)); ?>"
+                                    title="Editar Perfil"><i class="bi bi-pencil-square"></i></button>
                                 
                                 <?php if($u['status'] === 'Aprovado' && $u['login'] !== 'admin'): ?>
                                     <button class="btn btn-sm btn-outline-danger btn-user-action" data-id="<?php echo $u['id']; ?>" data-action="bloquear" title="Bloquear"><i class="bi bi-slash-circle"></i></button>
@@ -189,11 +232,152 @@ $dic = [
     </div>
 
   </div>
+
+  <!-- ABA LOGS DE ACESSO -->
+  <div class="tab-pane fade" id="logs-pane" role="tabpanel">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <span class="fw-bold"><i class="bi bi-clock-history me-2 text-success"></i> Histórico de Acessos</span>
+        <button class="btn btn-sm btn-outline-danger" id="btn_limpar_logs" title="Limpar todos os logs"><i class="bi bi-trash me-1"></i> Limpar Logs</button>
+      </div>
+      <div class="card-body p-0">
+        <div class="p-3">
+          <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+              <label class="form-label small fw-bold">Filtrar por usuário</label>
+              <input type="text" id="log_filtro_usuario" class="form-control form-control-sm" placeholder="Nome ou login...">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small fw-bold">Registros</label>
+              <select id="log_limite" class="form-select form-select-sm">
+                <option value="50">Últimos 50</option>
+                <option value="100">Últimos 100</option>
+                <option value="200">Últimos 200</option>
+                <option value="500">Últimos 500</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-sm btn-success w-100" id="btn_load_logs"><i class="bi bi-search me-1"></i> Buscar</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+            <thead class="table-light">
+              <tr>
+                <th>#</th>
+                <th>Nome</th>
+                <th>Login</th>
+                <th>Perfil</th>
+                <th>IP</th>
+                <th>Data / Hora</th>
+              </tr>
+            </thead>
+            <tbody id="logs_tbody">
+              <tr><td colspan="6" class="text-center text-muted py-4"><i class="bi bi-arrow-up-circle me-2"></i>Clique em "Buscar" para carregar os logs.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA SERVIDOR -->
+  <div class="tab-pane fade" id="servidor-pane" role="tabpanel">
+    <div class="row g-4">
+
+      <!-- PHP -->
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3">
+            <i class="bi bi-filetype-php me-2 text-primary"></i> PHP
+          </div>
+          <div class="card-body">
+            <table class="table table-sm table-borderless mb-0" style="font-size:0.88rem;">
+              <tr><td class="fw-bold text-muted" style="width:180px;">Versão</td><td><span class="badge bg-primary fs-6"><?php echo $php_version; ?></span></td></tr>
+              <tr><td class="fw-bold text-muted">Upload máx.</td><td><?php echo $upload_max; ?></td></tr>
+              <tr><td class="fw-bold text-muted">POST máx.</td><td><?php echo $post_max; ?></td></tr>
+              <tr><td class="fw-bold text-muted">Memória limite</td><td><?php echo $memory_limit; ?></td></tr>
+              <tr><td class="fw-bold text-muted">Tempo máx. exec.</td><td><?php echo $max_exec_time; ?></td></tr>
+              <tr><td class="fw-bold text-muted">Extensões-chave</td><td><small><?php echo $php_extensions ?: 'N/D'; ?></small></td></tr>
+            </table>
+            <div class="mt-3">
+              <a href="phpinfo_admin.php" target="_blank" class="btn btn-sm btn-outline-primary"><i class="bi bi-info-circle me-1"></i> Ver phpinfo() completo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MySQL -->
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3">
+            <i class="bi bi-database me-2 text-warning"></i> MySQL / MariaDB
+          </div>
+          <div class="card-body">
+            <table class="table table-sm table-borderless mb-0" style="font-size:0.88rem;">
+              <tr><td class="fw-bold text-muted" style="width:180px;">Versão</td><td><span class="badge bg-warning text-dark fs-6"><?php echo htmlspecialchars($mysql_version); ?></span></td></tr>
+              <tr><td class="fw-bold text-muted">Banco ativo</td><td><?php echo htmlspecialchars($pdo->query("SELECT DATABASE()")->fetchColumn()); ?></td></tr>
+              <?php
+                $tbls = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")->fetchColumn();
+              ?>
+              <tr><td class="fw-bold text-muted">Tabelas</td><td><?php echo $tbls; ?></td></tr>
+              <?php
+                try {
+                    $db_size = $pdo->query("SELECT ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) AS size_mb FROM information_schema.tables WHERE table_schema = DATABASE()")->fetchColumn();
+                } catch(Exception $e) { $db_size = 'N/D'; }
+              ?>
+              <tr><td class="fw-bold text-muted">Tamanho aprox.</td><td><?php echo $db_size; ?> MB</td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Apache / Servidor Web -->
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3">
+            <i class="bi bi-hdd-network me-2 text-danger"></i> Servidor Web (Apache)
+          </div>
+          <div class="card-body">
+            <table class="table table-sm table-borderless mb-0" style="font-size:0.88rem;">
+              <tr><td class="fw-bold text-muted" style="width:180px;">Software</td><td><?php echo htmlspecialchars($apache_version); ?></td></tr>
+              <tr><td class="fw-bold text-muted">Protocolo</td><td><?php echo $_SERVER['SERVER_PROTOCOL'] ?? 'N/D'; ?></td></tr>
+              <tr><td class="fw-bold text-muted">Host</td><td><?php echo htmlspecialchars($_SERVER['HTTP_HOST'] ?? 'N/D'); ?></td></tr>
+              <tr><td class="fw-bold text-muted">Porta</td><td><?php echo $_SERVER['SERVER_PORT'] ?? 'N/D'; ?></td></tr>
+              <tr><td class="fw-bold text-muted">HTTPS</td><td><?php echo (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? '<span class="badge bg-success">Ativo</span>' : '<span class="badge bg-secondary">Inativo</span>'; ?></td></tr>
+              <tr><td class="fw-bold text-muted">IP do Servidor</td><td><?php echo htmlspecialchars($_SERVER['SERVER_ADDR'] ?? 'N/D'); ?></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sistema Operacional -->
+      <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3">
+            <i class="bi bi-cpu me-2 text-success"></i> Sistema Operacional
+          </div>
+          <div class="card-body">
+            <table class="table table-sm table-borderless mb-0" style="font-size:0.88rem;">
+              <tr><td class="fw-bold text-muted" style="width:180px;">OS</td><td><?php echo PHP_OS_FAMILY; ?></td></tr>
+              <tr><td class="fw-bold text-muted">OS detalhado</td><td><small><?php echo PHP_OS; ?></small></td></tr>
+              <tr><td class="fw-bold text-muted">Arquitetura</td><td><?php echo PHP_INT_SIZE === 8 ? '64-bit' : '32-bit'; ?></td></tr>
+              <tr><td class="fw-bold text-muted">Data/Hora servidor</td><td><?php echo date('d/m/Y H:i:s'); ?></td></tr>
+              <tr><td class="fw-bold text-muted">Timezone</td><td><?php echo date_default_timezone_get(); ?></td></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
 </div>
 
-<!-- Modal de Edição de Perfil -->
+<!-- Modal de Edição de Perfil (Multi-Vínculo) -->
 <div class="modal fade" id="modalEditUser" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-lg">
     <div class="modal-content border-0 shadow">
       <form id="formEditUser">
           <div class="modal-header text-white" style="background-color: var(--eb-green);">
@@ -213,15 +397,16 @@ $dic = [
                   </select>
               </div>
               <div class="mb-3" id="editBoxVinculo" style="display:none;">
-                  <label class="form-label font-weight-bold opacity-75">Vínculo</label>
-                  <select id="editSelectVinculo" class="form-select">
-                      <option value="">Selecione...</option>
-                  </select>
+                  <label class="form-label font-weight-bold opacity-75">Vínculos <span class="text-muted fw-normal">(selecione um ou mais)</span></label>
+                  <div id="editVinculosCheckboxes" class="border rounded p-3 bg-light" style="max-height:220px; overflow-y:auto; column-count:2; column-gap:1rem;">
+                      <!-- Preenchido dinamicamente -->
+                  </div>
+                  <div class="form-text text-muted small mt-1"><i class="bi bi-info-circle"></i> O usuário poderá ver os dados de todos os vínculos selecionados.</div>
               </div>
           </div>
           <div class="modal-footer bg-light p-3">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-success"><i class="bi bi-floppy"></i> Salvar Alteraçōes</button>
+            <button type="submit" class="btn btn-success"><i class="bi bi-floppy"></i> Salvar Alterações</button>
           </div>
       </form>
     </div>
@@ -254,52 +439,61 @@ $(document).ready(function() {
     });
 
     $('.btn-edit-user').click(function() {
-        const id = $(this).data('id');
+        const id       = $(this).data('id');
         const idPerfil = $(this).data('perfil');
-        const vinculo = $(this).data('vinculo');
+        const vinculos = $(this).data('vinculos') || []; // array JSON
         
         $('#editUserId').val(id);
         $('#editSelectPerfil').val(idPerfil).trigger('change');
         
+        // Marcar checkboxes após a caixa ser construída
         setTimeout(() => {
-            if (vinculo) $('#editSelectVinculo').val(vinculo);
-        }, 50);
+            $('#editVinculosCheckboxes input[type=checkbox]').each(function() {
+                $(this).prop('checked', vinculos.includes($(this).val()));
+            });
+        }, 60);
 
         new bootstrap.Modal(document.getElementById('modalEditUser')).show();
     });
 
     $('#editSelectPerfil').on('change', function() {
-        const opt = $(this).find('option:selected');
+        const opt       = $(this).find('option:selected');
         const nomePerfil = opt.data('nome');
-        const selV = $('#editSelectVinculo');
-        const boxV = $('#editBoxVinculo');
+        const boxV      = $('#editBoxVinculo');
+        const cbxDiv    = $('#editVinculosCheckboxes');
         
-        selV.empty().append('<option value="">Selecione...</option>');
+        cbxDiv.empty();
         
         if (dicAdmin[nomePerfil]) {
-            dicAdmin[nomePerfil].forEach(item => {
-                selV.append(new Option(item, item));
+            dicAdmin[nomePerfil].forEach((item, i) => {
+                cbxDiv.append(`
+                    <div class="form-check mb-1" style="break-inside: avoid;">
+                        <input class="form-check-input" type="checkbox" name="vinculos[]" value="${item}" id="vk_${i}">
+                        <label class="form-check-label small" for="vk_${i}">${item}</label>
+                    </div>
+                `);
             });
             boxV.show();
-            selV.prop('required', true);
         } else {
             boxV.hide();
-            selV.prop('required', false);
         }
     });
 
     $('#formEditUser').submit(function(e) {
         e.preventDefault();
-        const id = $('#editUserId').val();
+        const id     = $('#editUserId').val();
         const perfil = $('#editSelectPerfil').val();
-        const vinculo = $('#editSelectVinculo').val();
+        const vinculos = [];
+        $('#editVinculosCheckboxes input[type=checkbox]:checked').each(function() {
+            vinculos.push($(this).val());
+        });
         
         $.post('api_admin.php', {
-            type: 'user',
-            action: 'editar',
-            id: id,
+            type:      'user',
+            action:    'editar',
+            id:        id,
             id_perfil: perfil,
-            vinculo: vinculo,
+            vinculos:  vinculos,
             csrf_token: CSRF_TOKEN
         }, function(res) {
             if(res.success) location.reload();
@@ -358,7 +552,6 @@ $(document).ready(function() {
     const months_pt = {'01':'JAN','02':'FEV','03':'MAR','04':'ABR','05':'MAI','06':'JUN','07':'JUL','08':'AGO','09':'SET','10':'OUT','11':'NOV','12':'DEZ'};
 
     function fmtDate(d) {
-        // d: 'MM-DD'
         const p = d.split('-');
         return p[1] + '/' + (months_pt[p[0]] || p[0]);
     }
@@ -369,7 +562,6 @@ $(document).ready(function() {
             const container = $('#metas_container');
             container.empty();
 
-            // Agrupar por grupo
             const grupos = {};
             res.data.forEach(r => {
                 if (!grupos[r.meta_grupo]) grupos[r.meta_grupo] = [];
@@ -415,7 +607,6 @@ $(document).ready(function() {
         }, 'json');
     }
 
-    // Salvar linha
     $(document).on('click', '.btn-meta-save', function() {
         const tr = $(this).closest('tr');
         const id = $(this).data('id');
@@ -436,7 +627,6 @@ $(document).ready(function() {
         }, 'json');
     });
 
-    // Excluir marco
     $(document).on('click', '.btn-meta-del', function() {
         if (!confirm('Excluir este marco de meta?')) return;
         const id = $(this).data('id');
@@ -446,7 +636,6 @@ $(document).ready(function() {
         }, 'json');
     });
 
-    // Adicionar novo marco
     $('#btn_add_meta').click(function() {
         const grupo = $('#add_meta_grupo_custom').val().trim() || $('#add_meta_grupo').val();
         if (!grupo) { alert('Selecione ou informe um grupo.'); return; }
@@ -467,8 +656,48 @@ $(document).ready(function() {
         }, 'json');
     });
 
-    // Carregar ao clicar na aba
     $('#metas-tab').on('shown.bs.tab', function() { loadMetas(); });
+
+    // ============================================================
+    // LOGS DE ACESSO
+    // ============================================================
+    function loadLogs() {
+        const limite  = $('#log_limite').val() || 50;
+        const filtro  = $('#log_filtro_usuario').val().trim();
+        $('#logs_tbody').html('<tr><td colspan="6" class="text-center py-3"><div class="spinner-border spinner-border-sm text-success"></div> Carregando...</td></tr>');
+        $.get('api_admin.php', { type: 'log_list', limite: limite, filtro: filtro }, function(res) {
+            const tbody = $('#logs_tbody');
+            tbody.empty();
+            if (!res.success || !res.data.length) {
+                tbody.html('<tr><td colspan="6" class="text-center text-muted py-4">Nenhum registro encontrado.</td></tr>');
+                return;
+            }
+            res.data.forEach((r, i) => {
+                tbody.append(`
+                    <tr>
+                        <td class="text-muted small">${i+1}</td>
+                        <td><div class="fw-bold">${r.nome}</div><small class="text-muted">${r.perfil}</small></td>
+                        <td><code>${r.login}</code></td>
+                        <td><span class="badge bg-secondary">${r.perfil}</span></td>
+                        <td><small class="font-monospace">${r.ip}</small></td>
+                        <td><span class="badge bg-light text-dark border">${r.acessado_em_fmt}</span></td>
+                    </tr>
+                `);
+            });
+        }, 'json');
+    }
+
+    $('#btn_load_logs').click(loadLogs);
+    $('#log_filtro_usuario').on('keypress', function(e) { if(e.which === 13) loadLogs(); });
+    $('#logs-tab').on('shown.bs.tab', loadLogs);
+
+    $('#btn_limpar_logs').click(function() {
+        if (!confirm('Tem certeza que deseja limpar TODOS os logs de acesso? Esta ação não pode ser desfeita.')) return;
+        $.post('api_admin.php', { type: 'log_clear', csrf_token: CSRF_TOKEN }, function(res) {
+            if (res.success) loadLogs();
+            else alert('Erro: ' + res.error);
+        }, 'json');
+    });
 
 });
 </script>

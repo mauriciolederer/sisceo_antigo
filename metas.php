@@ -14,6 +14,9 @@ $filterCols = [
     <h4 class="m-0 font-weight-bold" style="color: var(--eb-green-dark); font-weight: 700;">
         <i class="bi bi-graph-up-arrow me-2"></i> Metas
     </h4>
+    <button class="btn btn-outline-success btn-sm" id="btn_ver_metas" data-bs-toggle="modal" data-bs-target="#modalTodasMetas">
+        <i class="bi bi-table me-1"></i> Ver Todas as Metas
+    </button>
 </div>
 
 <div id="formFiltros" class="card mb-4 border-0 shadow-sm" style="border-radius: 8px;">
@@ -60,6 +63,26 @@ $filterCols = [
 </div>
 
 <?php include 'includes/footer.php'; ?>
+
+<!-- Modal: Todas as Metas -->
+<div class="modal fade" id="modalTodasMetas" tabindex="-1" aria-labelledby="modalMetasLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header text-white" style="background-color: var(--eb-green-dark);">
+        <h5 class="modal-title" id="modalMetasLabel"><i class="bi bi-table me-2"></i> Cronograma de Metas — Todos os Marcos</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body p-0" id="modalMetasBody">
+        <div class="text-center py-5"><div class="spinner-border text-success"></div> Carregando...</div>
+      </div>
+      <div class="modal-footer bg-light">
+        <span class="text-muted small me-auto"><i class="bi bi-info-circle"></i> As metas são configuradas na área de Administração &rsaquo; Gestão de Metas.</span>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -290,5 +313,77 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     $('#limparTodos').click(function() { $('.filtro-dinamico').val(null).trigger('change.select2'); recalcularFiltrosDOM(); });
 
+    // -------------------------------------------------------
+    // Modal: Ver Todas as Metas
+    // -------------------------------------------------------
+    const monthsPt = {'01':'JAN','02':'FEV','03':'MAR','04':'ABR','05':'MAI','06':'JUN','07':'JUL','08':'AGO','09':'SET','10':'OUT','11':'NOV','12':'DEZ'};
+    function fmtMetaDate(d) {
+        const p = d.split('-');
+        return p[1] + '/' + (monthsPt[p[0]] || p[0]);
+    }
+    function pctBadge(v) {
+        const n = parseFloat(v);
+        const cls = n >= 80 ? 'success' : (n >= 50 ? 'warning text-dark' : 'danger');
+        return `<span class="badge bg-${cls}">${n.toFixed(1)}%</span>`;
+    }
+
+    let metasLoaded = false;
+    $('#modalTodasMetas').on('show.bs.modal', function() {
+        if (metasLoaded) return;
+        $('#modalMetasBody').html('<div class="text-center py-5"><div class="spinner-border text-success"></div> Carregando...</div>');
+        $.get('api_admin.php', { type: 'meta_list' }, function(res) {
+            if (!res.success || !res.data.length) {
+                $('#modalMetasBody').html('<div class="text-center text-muted py-5">Nenhuma meta cadastrada.</div>');
+                return;
+            }
+            const grupos = {};
+            res.data.forEach(r => {
+                if (!grupos[r.meta_grupo]) grupos[r.meta_grupo] = [];
+                grupos[r.meta_grupo].push(r);
+            });
+
+            let html = '';
+            const today = new Date();
+            Object.keys(grupos).sort().forEach(grupo => {
+                html += `<div style="border-left: 4px solid var(--eb-green); background:#f9fafb;" class="px-4 py-2 mb-0">
+                            <strong class="text-success"><i class="bi bi-bullseye me-1"></i>${grupo}</strong>
+                         </div>
+                         <div class="table-responsive mb-0">
+                           <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.875rem;">
+                             <thead class="table-light">
+                               <tr>
+                                 <th>Data Limite</th>
+                                 <th class="text-center">% Emp. Cred</th>
+                                 <th class="text-center">% Liq. Cred</th>
+                                 <th class="text-center">% Liq. RPNP</th>
+                                 <th class="text-center">Status</th>
+                               </tr>
+                             </thead>
+                             <tbody>`;
+
+                grupos[grupo].forEach(r => {
+                    const [mm, dd] = r.data_limite.split('-');
+                    const dt = new Date(today.getFullYear(), parseInt(mm)-1, parseInt(dd));
+                    const isPast = dt <= today;
+                    const statusBadge = isPast
+                        ? '<span class="badge bg-secondary"><i class="bi bi-check-circle me-1"></i>Vencido</span>'
+                        : '<span class="badge bg-primary"><i class="bi bi-clock me-1"></i>Vigente</span>';
+                    html += `<tr class="${isPast ? 'text-muted' : ''}">
+                                <td><i class="bi bi-calendar3 me-1 text-muted"></i><strong>${fmtMetaDate(r.data_limite)}</strong></td>
+                                <td class="text-center">${pctBadge(r.emp_cred)}</td>
+                                <td class="text-center">${pctBadge(r.liq_cred)}</td>
+                                <td class="text-center">${pctBadge(r.liq_rpnp)}</td>
+                                <td class="text-center">${statusBadge}</td>
+                             </tr>`;
+                });
+                html += `    </tbody></table></div><hr class="my-0">`;
+            });
+
+            $('#modalMetasBody').html(html);
+            metasLoaded = true;
+        }, 'json');
+    });
+
 });
 </script>
+
