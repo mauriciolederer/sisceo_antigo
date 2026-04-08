@@ -64,7 +64,7 @@ $filterCols = [
   <div class="modal-dialog modal-dialog-centered modal-xl">
     <div class="modal-content">
       <div class="modal-header" style="background-color: var(--eb-green-dark); color: white;">
-        <h5 class="modal-title font-weight-bold"><i class="bi bi-card-list me-2"></i> Nota de Empenho: <span id="md_nr_ne" class="text-warning"></span></h5>
+        <h5 class="modal-title font-weight-bold"><i class="bi bi-card-list me-2"></i> Detalhamento da Nota de Empenho: <span id="md_nr_ne" class="text-warning"></span></h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-4 bg-light">
