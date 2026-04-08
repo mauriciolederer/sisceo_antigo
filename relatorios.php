@@ -5,7 +5,7 @@ include 'includes/sidebar.php';
 
 $filterCols = [
     'meta' => 'Meta', 'gestao' => 'Gestão', 'gu' => 'GU', 'om' => 'OM', 'ug' => 'UG',
-    'acao' => 'Ação', 'po' => 'PO', 'pi' => 'PI', 'gestor_da_acao' => 'Gestor da Ação',
+    'acao' => 'Ação', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'Gestor da Ação',
     'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo'
 ];
 
@@ -101,7 +101,6 @@ $viewOptions = [
 <!-- Resultado -->
 <style>
     /* Ajustes DataTables para mesma linha */
-    .dt-controls-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 1rem; gap: 10px; }
     .dataTables_length { margin: 0 !important; }
     .dataTables_filter { margin: 0 !important; }
     .dt-buttons { margin: 0 !important; }
@@ -301,8 +300,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 "data": tableData.data,
                 "columns": columnsArr,
                 "language": { "url": "assets/plugins/datatables/pt-BR.json" },
-                "dom": '<"dt-controls-row"lBf>rtip',
-                "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-spreadsheet"></i> Exportar XLSX', className: 'btn btn-success btn-sm', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }]
+                "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6"p>>',
+                "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-spreadsheet"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }]
             });
 
             // Footer Totais
@@ -340,7 +339,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         Highcharts.chart('reportChart', {
             chart: { type: 'column', backgroundColor: 'transparent' },
-            title: { text: 'Visualização dos Dados Agrupados', style: { fontWeight: 'bold', color: '#2E4A2C' } },
+            title: { text: 'Gráfico dos Dados', style: { fontWeight: 'bold', color: '#2E4A2C' } },
             xAxis: { categories: categories, crosshair: true },
             yAxis: { title: { text: 'Valores (R$)' } },
             tooltip: {

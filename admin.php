@@ -71,26 +71,34 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
   <!-- ABA USUÁRIOS -->
   <div class="tab-pane fade show active" id="users-pane" role="tabpanel">
     <div class="card border-0 shadow-sm">
-        <div class="card-body">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+            <h5 class="m-0">Usuários Cadastrados</h5>
+            <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalAddUser"><i class="bi bi-plus-lg me-1"></i>Adicionar Usuário</button>
+        </div>
+        <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle" style="font-size: 0.9rem;">
+                <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
                     <thead class="table-light">
                         <tr>
                             <th>Militares</th>
                             <th>Login</th>
                             <th>Perfil / Papel</th>
                             <th>Vínculos</th>
+                            <th>OM</th>
                             <th>Situação</th>
                             <th class="text-end">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach($usuarios as $u):
-                            // Buscar vínculos do usuário
-                            $stmt_v = $pdo->prepare("SELECT vinculo FROM tb_usuario_vinculos WHERE id_usuario = ? ORDER BY vinculo ASC");
-                            $stmt_v->execute([$u['id']]);
-                            $user_vinculos = $stmt_v->fetchAll(PDO::FETCH_COLUMN);
-                        ?>
+                         <?php foreach($usuarios as $u):
+                             // Buscar vínculos e perfis do usuário
+                             $stmt_v = $pdo->prepare("SELECT vinculo FROM tb_usuario_vinculos WHERE id_usuario = ? ORDER BY vinculo ASC");
+                             $stmt_v->execute([$u['id']]);
+                             $user_vinculos = $stmt_v->fetchAll(PDO::FETCH_COLUMN);
+                             $stmt_p = $pdo->prepare("SELECT id_perfil FROM tb_usuario_perfis WHERE id_usuario = ? ORDER BY id_perfil ASC");
+                             $stmt_p->execute([$u['id']]);
+                             $user_perfis = $stmt_p->fetchAll(PDO::FETCH_COLUMN);
+                         ?>
                         <tr>
                             <td>
                                 <div class="fw-bold"><?php echo e($u['nome']); ?></div>
@@ -98,16 +106,17 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
                             </td>
                             <td><?php echo e($u['login']); ?></td>
                             <td><span class="badge bg-secondary"><?php echo e($u['perfil_nome']); ?></span></td>
-                            <td style="max-width:200px;">
-                                <?php if(empty($user_vinculos)): ?>
-                                    <span class="text-muted small">-</span>
-                                <?php else: ?>
-                                    <?php foreach($user_vinculos as $vk): ?>
-                                        <span class="badge bg-light text-dark border me-1 mb-1" style="font-size:0.72rem;"><?php echo e($vk); ?></span>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </td>
-                            <td>
+                             <td style="max-width:200px;">
+                                 <?php if(empty($user_vinculos)): ?>
+                                     <span class="text-muted small">-</span>
+                                 <?php else: ?>
+                                     <?php foreach($user_vinculos as $vk): ?>
+                                         <span class="badge bg-light text-dark border me-1 mb-1" style="font-size:0.72rem;"><?php echo e($vk); ?></span>
+                                     <?php endforeach; ?>
+                                 <?php endif; ?>
+                             </td>
+                             <td><?php echo e($u['om'] ?: '-'); ?></td>
+                             <td>
                                 <?php 
                                     $c = 'secondary';
                                     if($u['status'] === 'Aprovado') $c = 'success';
@@ -121,12 +130,13 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
                                     <button class="btn btn-sm btn-success btn-user-action" data-id="<?php echo $u['id']; ?>" data-action="aprovar" title="Aprovar"><i class="bi bi-check-lg"></i></button>
                                 <?php endif; ?>
                                 
-                                <button class="btn btn-sm btn-info text-white btn-edit-user"
-                                    data-id="<?php echo $u['id']; ?>"
-                                    data-perfil="<?php echo $u['id_perfil'] ?? ''; ?>"
-                                    data-nomeperfil="<?php echo e($u['perfil_nome'] ?? ''); ?>"
-                                    data-vinculos="<?php echo e(json_encode($user_vinculos)); ?>"
-                                    title="Editar Perfil"><i class="bi bi-pencil-square"></i></button>
+                                 <button class="btn btn-sm btn-info text-white btn-edit-user"
+                                     data-id="<?php echo $u['id']; ?>"
+                                     data-perfil="<?php echo $u['id_perfil'] ?? ''; ?>"
+                                     data-nomeperfil="<?php echo e($u['perfil_nome'] ?? ''); ?>"
+                                     data-perfis="<?php echo e(json_encode($user_perfis)); ?>"
+                                     data-vinculos="<?php echo e(json_encode($user_vinculos)); ?>"
+                                     title="Editar Perfil"><i class="bi bi-pencil-square"></i></button>
                                 
                                 <?php if($u['status'] === 'Aprovado' && $u['login'] !== 'admin'): ?>
                                     <button class="btn btn-sm btn-outline-danger btn-user-action" data-id="<?php echo $u['id']; ?>" data-action="bloquear" title="Bloquear"><i class="bi bi-slash-circle"></i></button>
@@ -388,25 +398,60 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
               <input type="hidden" id="editUserId">
               <div class="alert alert-info py-2 small border-0"><i class="bi bi-info-circle"></i> Salvar as edições em um perfil <b>Pendente</b> também fará sua Aprovação sumária.</div>
               <div class="mb-3">
-                  <label class="form-label font-weight-bold opacity-75">Perfil da Conta</label>
-                  <select id="editSelectPerfil" class="form-select" required>
-                      <option value="">Selecione o perfil...</option>
-                      <?php foreach($perfis as $p): ?>
-                        <option value="<?php echo $p['id']; ?>" data-nome="<?php echo $p['nome']; ?>"><?php echo $p['nome']; ?></option>
-                      <?php endforeach; ?>
-                  </select>
-              </div>
-              <div class="mb-3" id="editBoxVinculo" style="display:none;">
-                  <label class="form-label font-weight-bold opacity-75">Vínculos <span class="text-muted fw-normal">(selecione um ou mais)</span></label>
-                  <div id="editVinculosCheckboxes" class="border rounded p-3 bg-light" style="max-height:220px; overflow-y:auto; column-count:2; column-gap:1rem;">
-                      <!-- Preenchido dinamicamente -->
+                  <label class="form-label font-weight-bold opacity-75">Perfis e Acessos</label>
+                  <div id="editPerfisContainer">
+                      <!-- Grupos de perfil serão adicionados aqui -->
                   </div>
-                  <div class="form-text text-muted small mt-1"><i class="bi bi-info-circle"></i> O usuário poderá ver os dados de todos os vínculos selecionados.</div>
+                  <button type="button" id="editAddPerfilGroupBtn" class="btn btn-outline-primary btn-sm mt-2"><i class="bi bi-plus"></i> Adicionar Perfil</button>
+                  <div class="form-text text-muted small mt-1"><i class="bi bi-info-circle"></i> Selecione perfis e seus acessos permitidos.</div>
               </div>
           </div>
           <div class="modal-footer bg-light p-3">
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
             <button type="submit" class="btn btn-success"><i class="bi bi-floppy"></i> Salvar Alterações</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Adição de Usuário -->
+<div class="modal fade" id="modalAddUser" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content border-0 shadow">
+      <form id="formAddUser">
+          <div class="modal-header text-white" style="background-color: var(--eb-green);">
+            <h5 class="modal-title"><i class="bi bi-person-plus-fill"></i> Adicionar Novo Usuário</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-4">
+              <div class="alert alert-info py-2 small border-0"><i class="bi bi-info-circle"></i> Usuários adicionados diretamente pelo administrador são aprovados automaticamente.</div>
+              <div class="mb-3">
+                  <label class="form-label font-weight-bold opacity-75">Nome Completo</label>
+                  <input type="text" id="addNome" class="form-control" placeholder="Ex: Capitão Silva" required>
+              </div>
+              <div class="row">
+                  <div class="col-md-6 mb-3">
+                      <label class="form-label font-weight-bold opacity-75">Login</label>
+                      <input type="text" id="addLogin" class="form-control" placeholder="Digite o login" required>
+                  </div>
+                  <div class="col-md-6 mb-3">
+                      <label class="form-label font-weight-bold opacity-75">Senha</label>
+                      <input type="password" id="addSenha" class="form-control" placeholder="Digite a senha" required>
+                  </div>
+              </div>
+              <div class="mb-3">
+                  <label class="form-label font-weight-bold opacity-75">Perfis e Acessos</label>
+                  <div id="addPerfisContainer">
+                      <!-- Grupos de perfil serão adicionados aqui -->
+                  </div>
+                  <button type="button" id="addPerfilGroupBtn" class="btn btn-outline-primary btn-sm mt-2"><i class="bi bi-plus"></i> Adicionar Perfil</button>
+                  <div class="form-text text-muted small mt-1"><i class="bi bi-info-circle"></i> Selecione perfis e seus acessos permitidos.</div>
+              </div>
+          </div>
+          <div class="modal-footer bg-light p-3">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-success"><i class="bi bi-person-plus"></i> Criar Usuário</button>
           </div>
       </form>
     </div>
@@ -420,7 +465,7 @@ const dicAdmin = <?php echo json_encode($dic); ?>;
 const CSRF_TOKEN = '<?php echo csrf_token(); ?>';
 
 $(document).ready(function() {
-    // Ações de Usuário
+    // Ações de Usuário (Aprovar, Bloquear, Reset, Excluir)
     $('.btn-user-action').click(function() {
         const id = $(this).data('id');
         const action = $(this).data('action');
@@ -438,61 +483,202 @@ $(document).ready(function() {
         }
     });
 
+    // Função Principal para Criar Grupo de Perfil + Acesso
+    function createPerfilGroup(containerId, perfilId = '', selectedAccesses = []) {
+        const group = document.createElement('div');
+        group.className = 'perfil-group border rounded p-3 mb-3 bg-light shadow-sm';
+        const index = document.querySelectorAll('#' + containerId + ' .perfil-group').length + 1;
+        const groupUid = Math.random().toString(36).substr(2, 9);
+        
+        group.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong class="text-secondary"><i class="bi bi-person-badge me-1"></i>Perfil ${index}</strong>
+                <button type="button" class="btn btn-outline-danger btn-sm remove-perfil" ${index === 1 ? 'style="display:none;"' : ''}><i class="bi bi-trash"></i></button>
+            </div>
+            <div class="mb-2">
+                <select class="form-select form-select-sm perfil-select shadow-none" required>
+                    <option value="">Selecione o perfil...</option>
+                    <?php foreach($perfis as $p): ?>
+                    <option value="<?php echo $p['id']; ?>" data-nome="<?php echo $p['nome']; ?>"><?php echo $p['nome']; ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="acessos-box" style="display:none;">
+                <label class="form-label small fw-bold mt-2 mb-1 text-muted">Acessos Permitidos</label>
+                <div class="acessos-list border rounded p-2 bg-white" style="max-height:160px; overflow-y:auto; column-count:2; column-gap:1rem;">
+                    <!-- Preenchido dinamicamente -->
+                </div>
+            </div>
+            <div class="acesso-total-msg text-success small mt-2" style="display:none;">
+                <i class="bi bi-check-all"></i> Este perfil possui acesso total ao sistema.
+            </div>
+        `;
+        
+        document.getElementById(containerId).appendChild(group);
+        const select = group.querySelector('.perfil-select');
+        const box    = group.querySelector('.acessos-box');
+        const list   = group.querySelector('.acessos-list');
+        const msg    = group.querySelector('.acesso-total-msg');
+
+        select.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            const nome = opt.dataset.nome || '';
+            list.innerHTML = '';
+            box.style.display = 'none';
+            msg.style.display = 'none';
+
+            if (dicAdmin[nome]) {
+                const items = dicAdmin[nome];
+                if (items.length > 0) {
+                    items.forEach((item, i) => {
+                        list.innerHTML += `
+                            <div class="form-check mb-1" style="break-inside: avoid;">
+                                <input class="form-check-input group-vinc-cbx" type="checkbox" value="${item}" id="cbx_${groupUid}_${i}">
+                                <label class="form-check-label small" for="cbx_${groupUid}_${i}">${item}</label>
+                            </div>
+                        `;
+                    });
+                    
+                    // Marcar acessos se fornecidos
+                    if (selectedAccesses.length > 0) {
+                        group.querySelectorAll('.group-vinc-cbx').forEach(cbx => {
+                            if (selectedAccesses.includes(cbx.value)) cbx.checked = true;
+                        });
+                    }
+                    box.style.display = 'block';
+                }
+            } else if (nome === 'Administrador' || nome === 'Gestor RM') {
+                msg.style.display = 'block';
+            }
+        });
+
+        if (perfilId) {
+            select.value = perfilId;
+            select.dispatchEvent(new Event('change'));
+        }
+        
+        group.querySelector('.remove-perfil').addEventListener('click', function() {
+            group.remove();
+            updateGroupNumbers(containerId);
+        });
+    }
+
+    function updateGroupNumbers(containerId) {
+        const groups = document.querySelectorAll('#' + containerId + ' .perfil-group');
+        groups.forEach((group, idx) => {
+            group.querySelector('strong').innerHTML = `<i class="bi bi-person-badge me-1"></i>Perfil ${idx + 1}`;
+            group.querySelector('.remove-perfil').style.display = idx === 0 ? 'none' : 'inline-block';
+        });
+    }
+
+    // Modal ADICIONAR Usuário
+    $('#modalAddUser').on('shown.bs.modal', function() {
+        document.getElementById('addPerfisContainer').innerHTML = '';
+        createPerfilGroup('addPerfisContainer');
+    });
+
+    $('#addPerfilGroupBtn').click(function() {
+        createPerfilGroup('addPerfisContainer');
+    });
+
+    // Modal EDITAR Usuário
     $('.btn-edit-user').click(function() {
         const id       = $(this).data('id');
-        const idPerfil = $(this).data('perfil');
-        const vinculos = $(this).data('vinculos') || []; // array JSON
-        
+        const perfis   = $(this).data('perfis') || [];
+        const vinculos = $(this).data('vinculos') || [];
+
         $('#editUserId').val(id);
-        $('#editSelectPerfil').val(idPerfil).trigger('change');
-        
-        // Marcar checkboxes após a caixa ser construída
-        setTimeout(() => {
-            $('#editVinculosCheckboxes input[type=checkbox]').each(function() {
-                $(this).prop('checked', vinculos.includes($(this).val()));
-            });
-        }, 60);
+        $('#modalEditUser').data('perfis', perfis);
+        $('#modalEditUser').data('vinculos', vinculos);
 
         new bootstrap.Modal(document.getElementById('modalEditUser')).show();
     });
 
-    $('#editSelectPerfil').on('change', function() {
-        const opt       = $(this).find('option:selected');
-        const nomePerfil = opt.data('nome');
-        const boxV      = $('#editBoxVinculo');
-        const cbxDiv    = $('#editVinculosCheckboxes');
+    $('#modalEditUser').on('shown.bs.modal', function() {
+        document.getElementById('editPerfisContainer').innerHTML = '';
+        const perfis   = $(this).data('perfis') || [];
+        const vinculos = $(this).data('vinculos') || [];
         
-        cbxDiv.empty();
-        
-        if (dicAdmin[nomePerfil]) {
-            dicAdmin[nomePerfil].forEach((item, i) => {
-                cbxDiv.append(`
-                    <div class="form-check mb-1" style="break-inside: avoid;">
-                        <input class="form-check-input" type="checkbox" name="vinculos[]" value="${item}" id="vk_${i}">
-                        <label class="form-check-label small" for="vk_${i}">${item}</label>
-                    </div>
-                `);
-            });
-            boxV.show();
+        if (perfis.length === 0) {
+            createPerfilGroup('editPerfisContainer');
         } else {
-            boxV.hide();
+            perfis.forEach(pid => {
+                createPerfilGroup('editPerfisContainer', pid, vinculos);
+            });
         }
+    });
+
+    $('#editAddPerfilGroupBtn').click(function() {
+        createPerfilGroup('editPerfisContainer');
+    });
+
+    // Submissão de Formulários
+    $('#formAddUser').submit(function(e) {
+        e.preventDefault();
+        const nome     = $('#addNome').val().trim();
+        const login    = $('#addLogin').val().trim();
+        const senha    = $('#addSenha').val();
+        
+        const perfis   = [];
+        const vinculos = [];
+        $('#addPerfisContainer .perfil-group').each(function() {
+            const perfil = $(this).find('.perfil-select').val();
+            if (perfil) {
+                perfis.push(parseInt(perfil));
+                $(this).find('.group-vinc-cbx:checked').each(function() {
+                    const v = $(this).val();
+                    if (!vinculos.includes(v)) vinculos.push(v);
+                });
+            }
+        });
+
+        if (!nome || !login || !senha || perfis.length === 0) {
+            alert('Preencha todos os campos obrigatórios.');
+            return;
+        }
+
+        $.post('api_admin.php', {
+            type:      'user',
+            action:    'add',
+            nome:      nome,
+            login:     login,
+            senha:     senha,
+            id_perfis: perfis,
+            vinculos:  vinculos,
+            csrf_token: CSRF_TOKEN
+        }, function(res) {
+            if(res.success) location.reload();
+            else alert('Erro: ' + res.error);
+        }, 'json');
     });
 
     $('#formEditUser').submit(function(e) {
         e.preventDefault();
         const id     = $('#editUserId').val();
-        const perfil = $('#editSelectPerfil').val();
-        const vinculos = [];
-        $('#editVinculosCheckboxes input[type=checkbox]:checked').each(function() {
-            vinculos.push($(this).val());
-        });
         
+        const perfis   = [];
+        const vinculos = [];
+        $('#editPerfisContainer .perfil-group').each(function() {
+            const perfil = $(this).find('.perfil-select').val();
+            if (perfil) {
+                perfis.push(parseInt(perfil));
+                $(this).find('.group-vinc-cbx:checked').each(function() {
+                    const v = $(this).val();
+                    if (!vinculos.includes(v)) vinculos.push(v);
+                });
+            }
+        });
+
+        if (perfis.length === 0) {
+            alert('Selecione pelo menos um perfil.');
+            return;
+        }
+
         $.post('api_admin.php', {
             type:      'user',
             action:    'editar',
             id:        id,
-            id_perfil: perfil,
+            id_perfis: perfis,
             vinculos:  vinculos,
             csrf_token: CSRF_TOKEN
         }, function(res) {

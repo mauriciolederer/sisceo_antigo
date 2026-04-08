@@ -10,7 +10,7 @@ $params = [];
 
 $filterCols = [
     'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-    'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+    'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'gestor_da_acao',
     'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
 ];
 

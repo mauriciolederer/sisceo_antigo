@@ -32,17 +32,17 @@ $params = [];
 $groupMap = [
     'tb_creditos_ano' => [
         'gu' => 'gu', 'om' => 'om', 'gestao' => 'gestao', 
-        'po_acao' => 'po_acao', 'pi' => 'pi', 'nome_da_meta' => 'nome_da_meta', 
+        'po_acao' => 'po_acao', 'pi' => 'Plano Interno', 'nome_da_meta' => 'nome_da_meta', 
         'classe_secao' => 'classe_secao'
     ],
     'tb_rpnp' => [
         'gu' => 'gu', 'om' => 'om', 'gestao' => 'gestao', 
-        'po_acao' => 'acao', 'pi' => 'pi', 'nome_da_meta' => 'nome_da_meta', 
+        'po_acao' => 'acao', 'pi' => 'Plano Interno', 'nome_da_meta' => 'nome_da_meta', 
         'classe_secao' => 'classe_secao'
     ],
     'tb_rpp' => [
         'gu' => 'gu', 'om' => 'om', 'gestao' => 'gestao', 
-        'po_acao' => 'acao', 'pi' => 'pi', 'nome_da_meta' => 'nome_da_meta', 
+        'po_acao' => 'acao', 'pi' => 'Plano Interno', 'nome_da_meta' => 'nome_da_meta', 
         'classe_secao' => 'classe_secao'
     ]
 ];
@@ -53,17 +53,17 @@ $group = $groupMap[$view][$group_raw] ?? $group_raw;
 $filterColsMap = [
     'tb_creditos_ano' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-        'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+        'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ],
     'tb_rpnp' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-        'acao' => 'acao', 'po' => 'po', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+        'acao' => 'acao', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ],
     'tb_rpp' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-        'acao' => 'acao', 'po' => 'po', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+        'acao' => 'acao', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ]
 ];
@@ -87,7 +87,7 @@ $selectIdent = ["`$group` as label"];
 // Mapa reverso para labels bonitos das colunas extras
 $extraLabelsMap = [
     'meta' => 'Meta', 'gestao' => 'Gestão', 'gu' => 'GU', 'om' => 'OM', 'ug' => 'UG',
-    'acao' => 'Ação', 'po' => 'PO', 'pi' => 'PI', 'gestor_da_acao' => 'Gestor da Ação',
+    'acao' => 'Ação', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'Gestor da Ação',
     'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo', 'nd' => 'ND'
 ];
 

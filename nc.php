@@ -10,9 +10,9 @@ $filterCols = [
     'om' => 'OM',
     'uge' => 'UGE',
     'nd' => 'ND',
-    'pi' => 'PI',
+    'pi' => 'Plano Interno',
     'acao' => 'Ação',
-    'po' => 'PO',
+    'po' => 'Plano Orçamentário',
     'emissao' => 'Emissão',
     'nr' => 'NR',
     'valor' => 'Valor',
@@ -127,7 +127,7 @@ document.addEventListener("DOMContentLoaded", function () {
         "data": [],
         "deferRender": true,
         "pageLength": 10,
-        "lengthMenu": [[5, 10, -1], [5, 10, "Todos"]],
+        "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Todos"]],
         "language": {
             "url": "assets/plugins/datatables/pt-BR.json"
         },

@@ -16,14 +16,20 @@ $tableColsMap = [
         'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ],
+    'tb_nc' => [
+        'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'uge' => 'uge',
+        'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'pi', 'emissao' => 'emissao',
+        'nr' => 'nr', 'valor' => 'valor', 'obs' => 'obs', 'classe_secao' => 'classe_secao',
+        'grupo' => 'grupo', 'nd' => 'nd'
+    ],
     'tb_rpnp' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-        'acao' => 'acao', 'po' => 'po', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+        'acao' => 'acao', 'po' => 'Plano Orçamentário', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ],
     'tb_rpp' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-        'acao' => 'acao', 'po' => 'po', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+        'acao' => 'acao', 'po' => 'Plano Orçamentário', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ],
     'tb_saldos_liquidar' => [

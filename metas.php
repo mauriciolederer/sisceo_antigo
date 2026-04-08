@@ -5,7 +5,7 @@ include 'includes/sidebar.php';
 
 $filterCols = [
     'gestao' => 'Gestão', 'gu' => 'GU', 'om' => 'OM', 'ug' => 'UG',
-    'acao' => 'Ação', 'po' => 'PO', 'pi' => 'PI', 'gestor_da_acao' => 'Gestor da Ação',
+    'acao' => 'Ação', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'Gestor da Ação',
     'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo'
 ];
 ?>
@@ -322,9 +322,8 @@ document.addEventListener("DOMContentLoaded", function () {
         return p[1] + '/' + (monthsPt[p[0]] || p[0]);
     }
     function pctBadge(v) {
-        const n = parseFloat(v);
-        const cls = n >= 80 ? 'success' : (n >= 50 ? 'warning text-dark' : 'danger');
-        return `<span class="badge bg-${cls}">${n.toFixed(1)}%</span>`;
+        const n = Math.round(parseFloat(v));
+        return `${n}%`;
     }
 
     let metasLoaded = false;
@@ -344,7 +343,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
             let html = '';
             const today = new Date();
-            Object.keys(grupos).sort().forEach(grupo => {
+            const customOrder = ['Discricionária', 'Alimentação', 'Suprimento de Fardamento', 'Fiscalização de Produtos Controlados', 'Movimentação', 'Saúde', 'Engenharia', 'PEE'];
+            Object.keys(grupos).sort((a, b) => {
+                let idxA = customOrder.indexOf(a);
+                let idxB = customOrder.indexOf(b);
+                if (idxA === -1) idxA = 999;
+                if (idxB === -1) idxB = 999;
+                return idxA - idxB || a.localeCompare(b);
+            }).forEach(grupo => {
                 html += `<div style="border-left: 4px solid var(--eb-green); background:#f9fafb;" class="px-4 py-2 mb-0">
                             <strong class="text-success"><i class="bi bi-bullseye me-1"></i>${grupo}</strong>
                          </div>
@@ -356,7 +362,6 @@ document.addEventListener("DOMContentLoaded", function () {
                                  <th class="text-center">% Emp. Cred</th>
                                  <th class="text-center">% Liq. Cred</th>
                                  <th class="text-center">% Liq. RPNP</th>
-                                 <th class="text-center">Status</th>
                                </tr>
                              </thead>
                              <tbody>`;
@@ -365,15 +370,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     const [mm, dd] = r.data_limite.split('-');
                     const dt = new Date(today.getFullYear(), parseInt(mm)-1, parseInt(dd));
                     const isPast = dt <= today;
-                    const statusBadge = isPast
-                        ? '<span class="badge bg-secondary"><i class="bi bi-check-circle me-1"></i>Vencido</span>'
-                        : '<span class="badge bg-primary"><i class="bi bi-clock me-1"></i>Vigente</span>';
                     html += `<tr class="${isPast ? 'text-muted' : ''}">
                                 <td><i class="bi bi-calendar3 me-1 text-muted"></i><strong>${fmtMetaDate(r.data_limite)}</strong></td>
                                 <td class="text-center">${pctBadge(r.emp_cred)}</td>
                                 <td class="text-center">${pctBadge(r.liq_cred)}</td>
                                 <td class="text-center">${pctBadge(r.liq_rpnp)}</td>
-                                <td class="text-center">${statusBadge}</td>
                              </tr>`;
                 });
                 html += `    </tbody></table></div><hr class="my-0">`;

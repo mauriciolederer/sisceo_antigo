@@ -14,9 +14,39 @@ $queries = [
         `senha` VARCHAR(255) NOT NULL,
         `id_perfil` INT NOT NULL,
         `vinculo` VARCHAR(255) DEFAULT NULL,
+        `om` VARCHAR(255) DEFAULT NULL,
         `status` ENUM('Pendente', 'Aprovado', 'Bloqueado') DEFAULT 'Pendente',
         `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        `ultimo_login` TIMESTAMP NULL,
         FOREIGN KEY (`id_perfil`) REFERENCES `tb_perfis`(`id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+
+    "CREATE TABLE IF NOT EXISTS `tb_usuario_vinculos` (
+        `id_usuario` INT NOT NULL,
+        `vinculo` VARCHAR(255) NOT NULL,
+        PRIMARY KEY (`id_usuario`, `vinculo`),
+        FOREIGN KEY (`id_usuario`) REFERENCES `tb_usuarios`(`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+
+    "CREATE TABLE IF NOT EXISTS `tb_usuario_perfis` (
+        `id_usuario` INT NOT NULL,
+        `id_perfil` INT NOT NULL,
+        PRIMARY KEY (`id_usuario`, `id_perfil`),
+        FOREIGN KEY (`id_usuario`) REFERENCES `tb_usuarios`(`id`) ON DELETE CASCADE,
+        FOREIGN KEY (`id_perfil`) REFERENCES `tb_perfis`(`id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+
+    "CREATE TABLE IF NOT EXISTS `tb_logs_acesso` (
+        `id` INT AUTO_INCREMENT PRIMARY KEY,
+        `id_usuario` INT,
+        `nome` VARCHAR(255),
+        `login` VARCHAR(100),
+        `perfil` VARCHAR(100),
+        `ip` VARCHAR(45),
+        `user_agent` TEXT,
+        `acessado_em` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX (`id_usuario`),
+        INDEX (`acessado_em`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
 
     "CREATE TABLE IF NOT EXISTS `tb_cad_gestao` (
@@ -51,6 +81,19 @@ foreach ($queries as $q) {
     } catch(PDOException $e) {
         echo "Erro ao criar tabela: " . $e->getMessage() . "\n";
     }
+}
+
+// Add OM column if it doesn't exist
+try {
+    $result = $pdo->query("SHOW COLUMNS FROM `tb_usuarios` LIKE 'om'");
+    if ($result->rowCount() == 0) {
+        $pdo->exec("ALTER TABLE `tb_usuarios` ADD `om` VARCHAR(255) DEFAULT NULL");
+        echo "Coluna OM adicionada com sucesso.\n";
+    } else {
+        echo "Coluna OM já existe.\n";
+    }
+} catch(PDOException $e) {
+    echo "Erro ao verificar/adicionar coluna OM: " . $e->getMessage() . "\n";
 }
 
 // Inserir Perfis

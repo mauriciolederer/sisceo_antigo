@@ -11,8 +11,8 @@ include 'includes/sidebar.php';
 
 $filterCols = [
     'meta' => 'Meta', 'gestao' => 'Gestão', 'gu' => 'GU', 'ug' => 'UG', 'codug' => 'Cód UG',
-    'emissao_ne' => 'Emissão da NE', 'nr_ne' => 'Nr NE', 'cpf_cnpj' => 'CPF/CNPJ', 'nome_favorecido' => 'Nome Favorecido',
-    'nd' => 'ND (Truncada)', 'acao' => 'Ação', 'po' => 'PO', 'pi' => 'PI', 
+    'emissao_ne' => 'Emissão da NE', 'nr_ne' => 'Nr da NE', 'cpf_cnpj' => 'CPF/CNPJ do Favorecido', 'nome_favorecido' => 'Nome do Favorecido',
+    'nd' => 'ND', 'acao' => 'Ação', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 
     'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo'
 ];
 ?>
@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function renderDate(data, type) { if(data && data !== '0000-00-00' && data !== '-') { if(type === 'display' || type === 'export' || type === 'filter') { let p = data.split('-'); if(p.length===3) return p[2]+'/'+p[1]+'/'+p[0]; } } else return '-'; return data; }
 
     let dtRelatorio = $('#tblRelatorio').DataTable({
-        "data": [], "deferRender": true, "pageLength": 10, "lengthMenu": [[5, 10, -1], [5, 10, "Todos"]],
+        "data": [], "deferRender": true, "pageLength": 10, "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Todos"]],
         "language": { "url": "assets/plugins/datatables/pt-BR.json" },
         "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6"p>>',
         "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-excel"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }],

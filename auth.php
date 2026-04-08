@@ -57,45 +57,49 @@ class Auth {
     }
 
     /**
-     * Retorna a string SQL de compartimentação (suporta múltiplos vínculos)
+     * Carrega os perfis do usuário na sessão (chamado após login)
+     */
+    public static function loadPerfis($pdo, $id_usuario) {
+        $stmt = $pdo->prepare("SELECT p.nome FROM tb_usuario_perfis up JOIN tb_perfis p ON up.id_perfil = p.id WHERE up.id_usuario = ? ORDER BY p.nome ASC");
+        $stmt->execute([$id_usuario]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Retorna a string SQL de compartimentação (suporta múltiplos vínculos mistos)
      */
     public static function getSecurityFilter($pdo, $table_name = null) {
-        if (!isset($_SESSION['perfil'])) return " AND 1=0 "; // Segurança máxima se sessão sumir
-        
-        $perfil  = $_SESSION['perfil'];
+        $perfis = $_SESSION['perfis'] ?? [];
         $vinculos = $_SESSION['vinculos'] ?? [];
 
-        // Compatibilidade retroativa: se 'vinculos' não existir, usar 'vinculo' antigo
+        // Compatibilidade retroativa
+        if (empty($perfis) && !empty($_SESSION['perfil'])) {
+            $perfis = [$_SESSION['perfil']];
+        }
         if (empty($vinculos) && !empty($_SESSION['vinculo'])) {
             $vinculos = [$_SESSION['vinculo']];
         }
 
-        if ($perfil === 'Administrador' || $perfil === 'Gestor RM') {
+        if (in_array('Administrador', $perfis) || in_array('Cmt RM', $perfis)) {
             return ""; // Acesso irrestrito
         }
 
         if (empty($vinculos)) {
-            return " AND 1=0 "; // Perfil restrito sem vínculo: bloqueia
+            return " AND 1=0 "; // Sem vínculos: bloqueia
         }
 
         // Construir lista segura de valores para IN (...)
         $in_list = implode(',', array_map([$pdo, 'quote'], $vinculos));
 
-        switch ($perfil) {
-            case 'Gestor Escalão':
-                return " AND `gestao` IN (" . $in_list . ")";
-            case 'Gestor Seção':
-                return " AND `classe_secao` IN (" . $in_list . ")";
-            case 'Gestor GU':
-                return " AND `gu` IN (" . $in_list . ")";
-            case 'Gestor OM':
-                if ($table_name === 'tb_ne_itens' || $table_name === 'tb_saldos_liquidar') {
-                    return " AND `codug` IN (SELECT DISTINCT `ug` FROM `tb_creditos_ano` WHERE `om` IN (" . $in_list . "))";
-                }
-                return " AND `om` IN (" . $in_list . ")";
-            default:
-                return " AND 1=0 ";
+        // Permitir acesso se qualquer vínculo corresponder
+        $filter = " AND (`om` IN (" . $in_list . ") OR `gu` IN (" . $in_list . ") OR `classe_secao` IN (" . $in_list . ") OR `gestao` IN (" . $in_list . "))";
+
+        // Caso especial para tabelas que usam codug
+        if ($table_name === 'tb_ne_itens' || $table_name === 'tb_saldos_liquidar') {
+            $filter .= " OR `codug` IN (SELECT DISTINCT `ug` FROM `tb_creditos_ano` WHERE `om` IN (" . $in_list . ") OR `gu` IN (" . $in_list . ") OR `classe_secao` IN (" . $in_list . ") OR `gestao` IN (" . $in_list . "))";
         }
+
+        return $filter;
     }
 
     public static function requireAdmin() {

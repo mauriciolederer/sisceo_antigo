@@ -51,14 +51,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
                 } catch(Exception $e) { /* Não impede o login */ }
 
-                // Carregar vínculos (suporte múltiplos)
+                // Carregar vínculos e perfis (suporte múltiplos)
                 require_once __DIR__ . '/auth.php';
                 $vinculos = Auth::loadVinculos($pdo, $user['id']);
+                $perfis = Auth::loadPerfis($pdo, $user['id']);
 
                 session_regenerate_id(true);
                 $_SESSION['usuario_id'] = $user['id'];
                 $_SESSION['nome']       = $user['nome'];
-                $_SESSION['perfil']     = $user['perfil_nome'];
+                $_SESSION['perfil']     = $user['perfil_nome']; // retrocompat
+                $_SESSION['perfis']     = $perfis;          // novo
                 $_SESSION['vinculo']    = $user['vinculo']; // retrocompat
                 $_SESSION['vinculos']   = $vinculos;        // novo: array
                 header("Location: index.php");
@@ -197,7 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <form method="POST" action="">
                 <div class="mb-3 text-start">
                     <label class="form-label small fw-bold opacity-75">Login</label>
-                    <input type="text" name="login" class="form-control" placeholder="000.000.000-00" required autofocus>
+                    <input type="text" name="login" class="form-control" placeholder="Digite o usuário da sua escolha" required autofocus>
                 </div>
                 <div class="mb-4 text-start">
                     <label class="form-label small fw-bold opacity-75">Senha</label>

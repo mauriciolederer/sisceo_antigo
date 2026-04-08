@@ -12,31 +12,64 @@ $erro = ''; $sucesso = '';
 // Buscar Perfis 
 $perfis = $pdo->query("SELECT * FROM tb_perfis ORDER BY id ASC")->fetchAll();
 
-// Buscar Dicionário Dinâmico
-$dic = [
-    'Gestor OM' => $pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
-    'Gestor GU' => $pdo->query("SELECT nome FROM tb_cad_gu ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
-    'Gestor Seção' => $pdo->query("SELECT nome FROM tb_cad_classe ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
-    'Gestor Escalão' => $pdo->query("SELECT nome FROM tb_cad_gestao ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN)
+// Buscar Dicionário Dinâmico de Acessos
+$dic_acessos = [
+    'OM'      => $pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
+    'GU'      => $pdo->query("SELECT nome FROM tb_cad_gu ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
+    'Classe/Seção'   => $pdo->query("SELECT nome FROM tb_cad_classe ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
+    'Escalão' => $pdo->query("SELECT nome FROM tb_cad_gestao ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN)
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nome = trim($_POST['nome']);
     $login = trim($_POST['login']);
     $senha = $_POST['senha'];
-    $id_perfil = (int)$_POST['id_perfil'];
-    $vinculo = trim($_POST['vinculo'] ?? '');
-    
-    if ($nome && $login && $senha && $id_perfil) {
+    $id_perfis_raw = $_POST['id_perfis'] ?? [];
+    if (!is_array($id_perfis_raw)) {
+        $id_perfis_raw = !empty($id_perfis_raw) ? [$id_perfis_raw] : [];
+    }
+    $id_perfis = array_filter(array_map('intval', $id_perfis_raw));
+    $vinculos_raw = $_POST['acessos'] ?? [];
+    if (!is_array($vinculos_raw)) {
+        $vinculos_raw = !empty($vinculos_raw) ? [$vinculos_raw] : [];
+    }
+    $vinculos = array_filter(array_map('trim', $vinculos_raw));
+
+    // Se nenhum perfil selecionado, definir padrão
+    if (empty($id_perfis)) {
+        $stmt_default = $pdo->prepare("SELECT id FROM tb_perfis WHERE nome = 'Gestor OM' LIMIT 1");
+        $stmt_default->execute();
+        $default_id = $stmt_default->fetchColumn();
+        if ($default_id) {
+            $id_perfis = [$default_id];
+        }
+    }
+
+    if ($nome && $login && $senha) {
         $stmt = $pdo->prepare("SELECT id FROM tb_usuarios WHERE login = ?");
         $stmt->execute([$login]);
         if ($stmt->fetch()) {
-            $erro = "Já existe uma conta com este Login (CPF/Nome).";
+            $erro = "Já existe uma conta com este Login.";
         } else {
             $hash = password_hash($senha, PASSWORD_DEFAULT);
-            $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, vinculo, status) VALUES (?, ?, ?, ?, ?, 'Pendente')");
+                // Escolher o primeiro perfil como principal para compatibilidade
+                $id_perfil_principal = reset($id_perfis);
+                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, vinculo, status) VALUES (?, ?, ?, ?, ?, 'Pendente')");
             try {
-                $stmt->execute([$nome, $login, $hash, $id_perfil, empty($vinculo) ? null : $vinculo]);
+                $stmt->execute([$nome, $login, $hash, $id_perfil_principal, !empty($vinculos) ? reset($vinculos) : null]);
+                $new_id = $pdo->lastInsertId();
+                // Inserir perfis múltiplos
+                $stmt_p = $pdo->prepare("INSERT INTO tb_usuario_perfis (id_usuario, id_perfil) VALUES (?, ?)");
+                foreach ($id_perfis as $id_p) {
+                    $stmt_p->execute([$new_id, $id_p]);
+                }
+                // Inserir vínculos múltiplos
+                if (!empty($vinculos)) {
+                    $stmt_v = $pdo->prepare("INSERT INTO tb_usuario_vinculos (id_usuario, vinculo) VALUES (?, ?)");
+                    foreach ($vinculos as $v) {
+                        $stmt_v->execute([$new_id, $v]);
+                    }
+                }
                 $sucesso = "Solicitação enviada à 5ª Região Militar! Aguarde ativação pelo Administrador do SisCEO para acessar.";
             } catch(Exception $e) {
                 $erro = "Erro interno: " . $e->getMessage();
@@ -143,20 +176,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if($sucesso): ?>
                 <div class="alert alert-success py-3 text-center border-0 bg-success text-white">
                     <i class="bi bi-check-circle-fill fs-3 d-block mb-2"></i>
-                    <strong><?php echo $sucesso; ?></strong><br><br>
+                    <strong><?php echo $sucesso; ?></strong><br>
+                    <small class="text-light">Não esqueça de enviar um DIEx conforme o modelo.
+                    <a href="assets/pdf/modelo_solicitacao.pdf" target="_blank" class="text-warning fw-bold">Clique aqui</a>.</small><br><br>
                     <a href="login.php" class="btn btn-sm btn-outline-light">Ir para o Login</a>
                 </div>
             <?php else: ?>
-            
+
             <form method="POST" action="">
                 <div class="mb-3">
-                    <label class="form-label">Nome Completo</label>
+                    <label class="form-label">Posto/Grad e Nome de Guerra</label>
                     <input type="text" name="nome" class="form-control" placeholder="Ex: Cap Fulano" required>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Login (CPF)</label>
-                        <input type="text" name="login" class="form-control" placeholder="000.000.000-00" required>
+                        <label class="form-label">Login</label>
+                        <input type="text" name="login" class="form-control" placeholder="Digite o usuário da sua escolha" required>
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Senha</label>
@@ -164,32 +199,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Perfil da Conta 
+                    <label class="form-label">Perfis e Acessos
                         <i class="bi bi-info-circle ms-1 text-info" data-bs-toggle="tooltip" data-bs-html="true" style="cursor:help;"
                         title="<div class='text-start small'><b>Gestor OM:</b> Visão restrita à sua OM<br><b>Gestor GU:</b> Visão restrita à sua GU<br><b>Gestor Seção:</b> Visão dos dados da seção da RM<br><b>Gestor Escalão:</b> Visão macro do respectivo Escalão<br><b>Gestor RM:</b> Acesso total de visualização<br><b>Administrador:</b> Gestão de usuários</div>"></i>
                     </label>
-                    <select name="id_perfil" id="selectPerfil" class="form-select" required>
-                        <option value="">Selecione o perfil...</option>
-                        <?php foreach($perfis as $p): ?>
-                        <option value="<?php echo $p['id']; ?>" data-nome="<?php echo $p['nome']; ?>"><?php echo $p['nome']; ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                
-                <div class="mb-4" id="boxVinculo" style="display:none;">
-                    <label class="form-label">Unidade/Organização Vinculada</label>
-                    <select name="vinculo" id="selectVinculo" class="form-select">
-                        <option value="">Selecione a unidade...</option>
-                    </select>
+                    <div id="perfisContainer">
+                        <!-- Grupos de perfil serão adicionados aqui -->
+                    </div>
+                    <button type="button" id="addPerfilBtn" class="btn btn-outline-primary btn-sm mt-2" style="background-color: rgba(255,255,255,0.9); color: #000;"><i class="bi bi-plus"></i> Adicionar Perfil</button>
+                    <div class="form-text mt-2 text-white-50 small"><i class="bi bi-info-circle"></i> Selecione perfis e seus acessos permitidos.</div>
                 </div>
 
-                <button type="submit" class="btn btn-eb w-100 shadow-sm"><i class="bi bi-send-fill"></i> ENVIAR PEDIDO</button>
+                <button type="submit" class="btn btn-eb w-100 shadow-sm mt-3"><i class="bi bi-send-fill"></i> ENVIAR PEDIDO</button>
 
                 <div class="alert alert-warning py-2 small mt-3 border-0 text-dark text-center" style="background-color: rgba(255,193,7,0.9);">
                     <i class="bi bi-exclamation-triangle-fill"></i> Contas sem acesso por mais de <b>60 dias</b> são bloqueadas.
                 </div>
+
+                <div class="alert alert-info py-2 small mt-2 border-0 text-center" style="background-color: rgba(13,110,253,0.8); border: 1px solid rgba(13,110,253,1); color: #fff;">
+                    <i class="bi bi-info-circle-fill"></i> Além do cadastro pelo sistema, será necessário enviar um DIEx conforme o modelo.
+                    <a href="assets/pdf/modelo_solicitacao.pdf" target="_blank" class="text-warning fw-bold">Clique aqui</a>.
+                </div>
             </form>
-            
+
             <div class="text-center mt-4 opacity-75 small">
                 <a href="login.php" class="text-white text-decoration-none fw-bold"><i class="bi bi-arrow-left"></i> Voltar à Tela de Login</a>
             </div>
@@ -197,40 +229,103 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
     
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="assets/js/bootstrap.bundle.min.js"></script>
     <script>
-        const dic = <?php echo json_encode($dic); ?>;
-        const selP = document.getElementById('selectPerfil');
-        const boxV = document.getElementById('boxVinculo');
-        const selV = document.getElementById('selectVinculo');
-        
-        selP.addEventListener('change', function() {
-            const opt = this.options[this.selectedIndex];
-            const nomePerfil = opt.getAttribute('data-nome');
-            
-            selV.innerHTML = '<option value="">Selecione a unidade...</option>';
-            
-            if (dic[nomePerfil]) {
-                dic[nomePerfil].forEach(item => {
-                    let o = document.createElement('option');
-                    o.value = o.text = item;
-                    selV.appendChild(o);
-                });
-                boxV.style.display = 'block';
-                selV.required = true;
-            } else {
-                boxV.style.display = 'none';
-                selV.required = false;
-            }
-        });
+        $(document).ready(function() {
+            const dicAcessos = <?php echo json_encode($dic_acessos); ?>;
+            const profileToKey = {
+                'Gestor OM': 'OM',
+                'Gestor GU': 'GU',
+                'Gestor Seção': 'Classe/Seção',
+                'Gestor Escalão': 'Escalão'
+            };
 
-        // Initialize tooltips
-        document.addEventListener("DOMContentLoaded", function() {
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
+            function createPerfilGroup(containerId, perfilId = '', selectedAccesses = []) {
+                const group = $('<div class="perfil-group border rounded p-3 mb-3" style="background-color: rgba(255,255,255,0.05);"></div>');
+                const index = $('#' + containerId + ' .perfil-group').length + 1;
+                const groupUid = Math.random().toString(36).substr(2, 9);
+                
+                group.html(`
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="text-white">Perfil ${index}</strong>
+                        <button type="button" class="btn btn-outline-danger btn-sm remove-perfil" ${index === 1 ? 'style="display:none;"' : ''}><i class="bi bi-trash"></i></button>
+                    </div>
+                    <div class="mb-2">
+                        <select class="form-select form-select-sm perfil-select" name="id_perfis[]" required>
+                            <option value="">Selecione o perfil...</option>
+                            <?php foreach($perfis as $p): ?>
+                            <option value="<?php echo $p['id']; ?>" data-nome="<?php echo $p['nome']; ?>"><?php echo $p['nome']; ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="acessos-box" style="display:none;">
+                        <label class="form-label small fw-bold mt-2 mb-1 text-white-50">Acessos Permitidos</label>
+                        <div class="acessos-list border rounded p-2 bg-white text-dark" style="max-height:160px; overflow-y:auto;">
+                            <!-- Preenchido dinamicamente -->
+                        </div>
+                    </div>
+                    <div class="acesso-total-msg text-warning small mt-2" style="display:none;">
+                        <i class="bi bi-check-all"></i> Este perfil possui acesso total ao sistema.
+                    </div>
+                `);
+                
+                $('#' + containerId).append(group);
+                const select = group.find('.perfil-select');
+                const box    = group.find('.acessos-box');
+                const list   = group.find('.acessos-list');
+                const msg    = group.find('.acesso-total-msg');
+
+                select.on('change', function() {
+                    const opt = this.options[this.selectedIndex];
+                    const nome = $(opt).data('nome') || '';
+                    const key = profileToKey[nome];
+                    list.empty();
+                    box.hide();
+                    msg.hide();
+
+                    if (key && dicAcessos[key]) {
+                        const items = dicAcessos[key];
+                        if (items.length > 0) {
+                            items.forEach((item, i) => {
+                                list.append(`
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input group-vinc-cbx" type="checkbox" name="acessos[]" value="${item}" id="cbx_${groupUid}_${i}">
+                                        <label class="form-check-label small" for="cbx_${groupUid}_${i}">${item}</label>
+                                    </div>
+                                `);
+                            });
+                            box.show();
+                        }
+                    } else if (nome === 'Administrador' || nome === 'Gestor RM') {
+                        msg.show();
+                    }
+                });
+
+                if (perfilId) {
+                    select.val(perfilId).trigger('change');
+                }
+                
+                group.find('.remove-perfil').on('click', function() {
+                    group.remove();
+                    updateGroupNumbers(containerId);
+                });
+            }
+
+            function updateGroupNumbers(containerId) {
+                $('#' + containerId + ' .perfil-group').each(function(idx) {
+                    $(this).find('strong').text(`Perfil ${idx + 1}`);
+                    $(this).find('.remove-perfil').toggle(idx !== 0);
+                });
+            }
+
+            $('#addPerfilBtn').on('click', function() {
+                createPerfilGroup('perfisContainer');
             });
+
+            // Inicializar com um grupo
+            createPerfilGroup('perfisContainer');
         });
     </script>
-    <script src="assets/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

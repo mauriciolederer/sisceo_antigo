@@ -76,8 +76,14 @@
             <!-- Navbar -->
             <nav class="navbar navbar-expand-lg navbar-light navbar-custom py-2 px-4">
                 <div class="container-fluid">
-                    <div class="ms-2 d-none d-lg-block">
+                    <div class="ms-2 d-none d-lg-block d-flex justify-content-between align-items-center">
                         <span class="text-uppercase fw-bold" style="color: var(--eb-green-dark); font-size: 0.85rem; letter-spacing: 0.5px;">Sistema de Controle da Execução Orçamentária</span>
+                        <span class="text-muted" style="font-size: 0.75rem; font-weight: 500;">
+                            <i class="bi bi-person-badge me-1"></i><?php echo htmlspecialchars($_SESSION['perfil'] ?? ''); ?>
+                            <?php if (!empty($_SESSION['vinculo'])): ?>
+                                - <?php echo htmlspecialchars($_SESSION['vinculo']); ?>
+                            <?php endif; ?>
+                        </span>
                     </div>
 
                     <div class="ms-auto d-flex align-items-center">
