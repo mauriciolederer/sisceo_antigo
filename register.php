@@ -9,10 +9,19 @@ if (isset($_SESSION['usuario_id'])) {
 
 $erro = ''; $sucesso = '';
 
+// Helper de escape XSS (definida em auth.php, mas register.php não carrega auth.php)
+if (!function_exists('e')) {
+    function e($value) {
+        return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+    }
+}
+
 // Buscar Perfis 
 $perfis = $pdo->query("SELECT * FROM tb_perfis ORDER BY id ASC")->fetchAll();
 
 // Buscar Dicionário Dinâmico de Acessos
+$lista_oms = $pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN);
+
 $dic_acessos = [
     'OM'      => $pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
     'GU'      => $pdo->query("SELECT nome FROM tb_cad_gu ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN),
@@ -24,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nome = trim($_POST['nome']);
     $login = trim($_POST['login']);
     $senha = $_POST['senha'];
+    $om    = trim($_POST['om'] ?? '');
     $id_perfis_raw = $_POST['id_perfis'] ?? [];
     if (!is_array($id_perfis_raw)) {
         $id_perfis_raw = !empty($id_perfis_raw) ? [$id_perfis_raw] : [];
@@ -45,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    if ($nome && $login && $senha) {
+    if ($nome && $login && $senha && $om) {
         $stmt = $pdo->prepare("SELECT id FROM tb_usuarios WHERE login = ?");
         $stmt->execute([$login]);
         if ($stmt->fetch()) {
@@ -54,9 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hash = password_hash($senha, PASSWORD_DEFAULT);
                 // Escolher o primeiro perfil como principal para compatibilidade
                 $id_perfil_principal = reset($id_perfis);
-                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, vinculo, status) VALUES (?, ?, ?, ?, ?, 'Pendente')");
+                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, om, vinculo, status) VALUES (?, ?, ?, ?, ?, ?, 'Pendente')");
             try {
-                $stmt->execute([$nome, $login, $hash, $id_perfil_principal, !empty($vinculos) ? reset($vinculos) : null]);
+                $stmt->execute([$nome, $login, $hash, $id_perfil_principal, $om ?: null, !empty($vinculos) ? reset($vinculos) : null]);
                 $new_id = $pdo->lastInsertId();
                 // Inserir perfis múltiplos
                 $stmt_p = $pdo->prepare("INSERT INTO tb_usuario_perfis (id_usuario, id_perfil) VALUES (?, ?)");
@@ -76,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     } else {
-        $erro = "Preencha todos os campos obrigatórios.";
+        $erro = "Preencha todos os campos obrigatórios, incluindo a OM.";
     }
 }
 ?>
@@ -158,7 +168,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             color: #2e4a2c;
             transform: translateY(-2px);
         }
-        .form-select option { background: #1a1a1a; color: #fff; }
+        .form-select option { background-color: #1a2a1a; color: #fff; }
+        /* Select com fundo sólido para dropdown nativo ficar legível */
+        select.form-select {
+            background-color: rgba(20, 40, 25, 0.95) !important;
+            color: #fff !important;
+        }
+        select.form-select option {
+            background-color: #1a2a1a !important;
+            color: #fff !important;
+        }
+        /* Seta do select em branco */
+        select.form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right .75rem center;
+            background-size: 16px 12px;
+        }
     </style>
 </head>
 <body>
@@ -187,6 +213,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="mb-3">
                     <label class="form-label">Posto/Grad e Nome de Guerra</label>
                     <input type="text" name="nome" class="form-control" placeholder="Ex: Cap Fulano" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Organização Militar (campo obrigatório) <span class="text-warning fw-bold">*</span></label>
+                    <select name="om" class="form-select" required>
+                        <option value="">Selecione sua OM...</option>
+                        <?php foreach($lista_oms as $om_item): ?>
+                        <option value="<?php echo e($om_item); ?>"><?php echo e($om_item); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <!-- <div class="form-text" style="color: rgba(255,255,255,0.5); font-size:0.75rem;">
+                        <i class="bi bi-building"></i> Organização Militar onde está lotado.
+                    </div> -->
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
@@ -229,10 +267,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </div>
     
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="assets/js/jquery-3.6.0.min.js"></script>
     <script src="assets/js/bootstrap.bundle.min.js"></script>
     <script>
         $(document).ready(function() {
+            // Inicializar tooltips do Bootstrap
+            document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function(el) {
+                new bootstrap.Tooltip(el);
+            });
+
             const dicAcessos = <?php echo json_encode($dic_acessos); ?>;
             const profileToKey = {
                 'Gestor OM': 'OM',

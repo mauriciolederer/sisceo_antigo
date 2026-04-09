@@ -136,6 +136,7 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
                                      data-nomeperfil="<?php echo e($u['perfil_nome'] ?? ''); ?>"
                                      data-perfis="<?php echo e(json_encode($user_perfis)); ?>"
                                      data-vinculos="<?php echo e(json_encode($user_vinculos)); ?>"
+                                     data-om="<?php echo e($u['om'] ?? ''); ?>"
                                      title="Editar Perfil"><i class="bi bi-pencil-square"></i></button>
                                 
                                 <?php if($u['status'] === 'Aprovado' && $u['login'] !== 'admin'): ?>
@@ -398,6 +399,16 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
               <input type="hidden" id="editUserId">
               <div class="alert alert-info py-2 small border-0"><i class="bi bi-info-circle"></i> Salvar as edições em um perfil <b>Pendente</b> também fará sua Aprovação sumária.</div>
               <div class="mb-3">
+                  <label class="form-label fw-bold opacity-75">OM (campo obrigatório)</label>
+                  <select id="editOm" class="form-select">
+                      <option value="">Selecione a OM...</option>
+                      <?php foreach($pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN) as $om_item): ?>
+                      <option value="<?php echo e($om_item); ?>"><?php echo e($om_item); ?></option>
+                      <?php endforeach; ?>
+                  </select>
+                  <!-- <div class="form-text text-muted small"><i class="bi bi-building"></i> Organização Militar de lotação do militar.</div> -->
+              </div>
+              <div class="mb-3">
                   <label class="form-label font-weight-bold opacity-75">Perfis e Acessos</label>
                   <div id="editPerfisContainer">
                       <!-- Grupos de perfil serão adicionados aqui -->
@@ -428,7 +439,7 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
               <div class="alert alert-info py-2 small border-0"><i class="bi bi-info-circle"></i> Usuários adicionados diretamente pelo administrador são aprovados automaticamente.</div>
               <div class="mb-3">
                   <label class="form-label font-weight-bold opacity-75">Nome Completo</label>
-                  <input type="text" id="addNome" class="form-control" placeholder="Ex: Capitão Silva" required>
+                  <input type="text" id="addNome" class="form-control" placeholder="Ex: Cap Silva" required>
               </div>
               <div class="row">
                   <div class="col-md-6 mb-3">
@@ -439,6 +450,16 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
                       <label class="form-label font-weight-bold opacity-75">Senha</label>
                       <input type="password" id="addSenha" class="form-control" placeholder="Digite a senha" required>
                   </div>
+              </div>
+              <div class="mb-3">
+                  <label class="form-label fw-bold opacity-75">OM (campo obrigatório) <span class="text-danger">*</span></label>
+                  <select id="addOm" class="form-select" required>
+                      <option value="">Selecione a OM...</option>
+                      <?php foreach($pdo->query("SELECT nome FROM tb_cad_om ORDER BY nome ASC")->fetchAll(PDO::FETCH_COLUMN) as $om_item): ?>
+                      <option value="<?php echo e($om_item); ?>"><?php echo e($om_item); ?></option>
+                      <?php endforeach; ?>
+                  </select>
+                  <!-- <div class="form-text text-muted small"><i class="bi bi-building"></i> Organização Militar de lotação do militar.</div> -->
               </div>
               <div class="mb-3">
                   <label class="form-label font-weight-bold opacity-75">Perfis e Acessos</label>
@@ -460,27 +481,142 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
 
 <?php include 'includes/footer.php'; ?>
 
+<!-- =====================================================
+     MODAL DE CONFIRMAÇÃO (reutilizável)
+===================================================== -->
+<div class="modal fade" id="modalConfirm" tabindex="-1" aria-labelledby="modalConfirmLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header text-white" style="background-color: var(--eb-green);">
+        <h5 class="modal-title" id="modalConfirmLabel">
+          <i class="bi bi-question-circle-fill me-2"></i>
+          <span id="modalConfirmTitle">Confirmar Ação</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body px-4 py-4">
+        <p id="modalConfirmMsg" class="mb-0 fs-6" style="line-height:1.6;"></p>
+      </div>
+      <div class="modal-footer bg-light border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+          <i class="bi bi-x-lg me-1"></i> Cancelar
+        </button>
+        <button type="button" class="btn btn-success" id="modalConfirmOk">
+          <i class="bi bi-check-lg me-1"></i> Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     MODAL DE ALERTA / ERRO (reutilizável)
+===================================================== -->
+<div class="modal fade" id="modalAlert" tabindex="-1" aria-labelledby="modalAlertLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header text-white" id="modalAlertHeader">
+        <h5 class="modal-title" id="modalAlertLabel">
+          <i id="modalAlertIcon" class="bi bi-info-circle-fill me-2"></i>
+          <span id="modalAlertTitle">Aviso</span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body px-4 py-4">
+        <p id="modalAlertMsg" class="mb-0 fs-6" style="line-height:1.6;"></p>
+      </div>
+      <div class="modal-footer bg-light border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="bi bi-x-lg me-1"></i> Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 const dicAdmin = <?php echo json_encode($dic); ?>;
 const CSRF_TOKEN = '<?php echo csrf_token(); ?>';
 
+// =======================================================
+// Helpers: modais de confirmação e alerta Bootstrap
+// =======================================================
+function sysConfirm(msg, title, onConfirm, { btnLabel = 'Confirmar', btnClass = 'btn-success', icon = 'bi-question-circle-fill', danger = false } = {}) {
+    $('#modalConfirmMsg').html(msg);
+    $('#modalConfirmTitle').text(title || 'Confirmar Ação');
+    const okBtn = $('#modalConfirmOk');
+    okBtn.removeClass('btn-success btn-danger').addClass(danger ? 'btn-danger' : btnClass);
+    okBtn.html(`<i class="bi ${danger ? 'bi-trash' : 'bi-check-lg'} me-1"></i> ${btnLabel}`);
+    okBtn.off('click').on('click', function() {
+        bootstrap.Modal.getInstance(document.getElementById('modalConfirm')).hide();
+        onConfirm();
+    });
+    new bootstrap.Modal(document.getElementById('modalConfirm')).show();
+}
+
+function sysAlert(msg, title, type = 'error') {
+    const configs = {
+        error:   { bg: '#dc3545', icon: 'bi-exclamation-triangle-fill', label: title || 'Erro' },
+        success: { bg: 'var(--eb-green)', icon: 'bi-check-circle-fill', label: title || 'Sucesso' },
+        info:    { bg: '#0d6efd', icon: 'bi-info-circle-fill', label: title || 'Informação' },
+        warning: { bg: '#fd7e14', icon: 'bi-exclamation-circle-fill', label: title || 'Atenção' },
+    };
+    const cfg = configs[type] || configs.info;
+    $('#modalAlertHeader').css('background-color', cfg.bg);
+    $('#modalAlertIcon').attr('class', 'bi ' + cfg.icon + ' me-2');
+    $('#modalAlertTitle').text(cfg.label);
+    $('#modalAlertMsg').html(msg);
+    new bootstrap.Modal(document.getElementById('modalAlert')).show();
+}
+
 $(document).ready(function() {
     // Ações de Usuário (Aprovar, Bloquear, Reset, Excluir)
     $('.btn-user-action').click(function() {
-        const id = $(this).data('id');
+        const id     = $(this).data('id');
         const action = $(this).data('action');
-        let msg = `Deseja realmente aplicar a ação [${action}] neste registro?`;
-        if(action === 'reset') msg = "Deseja resetar a senha para 'Exército@123'?";
-        
-        if(confirm(msg)) {
+
+        const configs = {
+            aprovar: {
+                title:    'Aprovar Usuário',
+                msg:      'Deseja <b>aprovar</b> este usuário e liberar o acesso ao sistema?',
+                btn:      'Aprovar',
+                btnClass: 'btn-success',
+                danger:   false
+            },
+            bloquear: {
+                title:    'Bloquear Usuário',
+                msg:      'Deseja <b>bloquear</b> este usuário? Ele perderá o acesso imediatamente.',
+                btn:      'Bloquear',
+                btnClass: 'btn-danger',
+                danger:   true
+            },
+            reset: {
+                title:    'Resetar Senha',
+                msg:      "A senha será redefinida para <b>Exército@123</b>. O usuário deverá alterá-la no próximo acesso.",
+                btn:      'Resetar Senha',
+                btnClass: 'btn-warning',
+                danger:   false
+            },
+            excluir: {
+                title:    'Excluir Usuário',
+                msg:      '<b>Atenção:</b> Esta ação é <u>irreversível</u>. O usuário e todos os seus dados serão permanentemente removidos.',
+                btn:      'Excluir',
+                btnClass: 'btn-danger',
+                danger:   true
+            }
+        };
+
+        const cfg = configs[action] || { title: 'Confirmar', msg: 'Deseja continuar?', btn: 'Confirmar', danger: false };
+
+        sysConfirm(cfg.msg, cfg.title, function() {
             $.post('api_admin.php', { type: 'user', action: action, id: id, csrf_token: CSRF_TOKEN }, function(res) {
-                if(res.success) {
+                if (res.success) {
                     location.reload();
                 } else {
-                    alert('Erro: ' + res.error);
+                    sysAlert(res.error, 'Erro ao executar ação', 'error');
                 }
             }, 'json');
-        }
+        }, { btnLabel: cfg.btn, btnClass: cfg.btnClass, danger: cfg.danger });
     });
 
     // Função Principal para Criar Grupo de Perfil + Acesso
@@ -586,19 +722,25 @@ $(document).ready(function() {
         const id       = $(this).data('id');
         const perfis   = $(this).data('perfis') || [];
         const vinculos = $(this).data('vinculos') || [];
+        const om       = $(this).data('om') || '';
 
         $('#editUserId').val(id);
-        $('#modalEditUser').data('perfis', perfis);
+        $('#modalEditUser').data('perfis',  perfis);
         $('#modalEditUser').data('vinculos', vinculos);
+        $('#modalEditUser').data('om',      om);
 
         new bootstrap.Modal(document.getElementById('modalEditUser')).show();
     });
 
     $('#modalEditUser').on('shown.bs.modal', function() {
         document.getElementById('editPerfisContainer').innerHTML = '';
-        const perfis   = $(this).data('perfis') || [];
+        const perfis   = $(this).data('perfis')  || [];
         const vinculos = $(this).data('vinculos') || [];
-        
+        const om       = $(this).data('om')       || '';
+
+        // Pré-selecionar OM
+        $('#editOm').val(om);
+
         if (perfis.length === 0) {
             createPerfilGroup('editPerfisContainer');
         } else {
@@ -615,10 +757,11 @@ $(document).ready(function() {
     // Submissão de Formulários
     $('#formAddUser').submit(function(e) {
         e.preventDefault();
-        const nome     = $('#addNome').val().trim();
-        const login    = $('#addLogin').val().trim();
-        const senha    = $('#addSenha').val();
-        
+        const nome  = $('#addNome').val().trim();
+        const login = $('#addLogin').val().trim();
+        const senha = $('#addSenha').val();
+        const om    = $('#addOm').val().trim();
+
         const perfis   = [];
         const vinculos = [];
         $('#addPerfisContainer .perfil-group').each(function() {
@@ -632,8 +775,8 @@ $(document).ready(function() {
             }
         });
 
-        if (!nome || !login || !senha || perfis.length === 0) {
-            alert('Preencha todos os campos obrigatórios.');
+        if (!nome || !login || !senha || !om || perfis.length === 0) {
+            sysAlert('Preencha todos os campos obrigatórios: <b>Nome</b>, <b>Login</b>, <b>Senha</b>, <b>OM</b> e pelo menos um <b>Perfil</b>.', 'Campos obrigatórios', 'warning');
             return;
         }
 
@@ -643,19 +786,21 @@ $(document).ready(function() {
             nome:      nome,
             login:     login,
             senha:     senha,
+            om:        om,
             id_perfis: perfis,
             vinculos:  vinculos,
             csrf_token: CSRF_TOKEN
         }, function(res) {
-            if(res.success) location.reload();
-            else alert('Erro: ' + res.error);
+            if (res.success) location.reload();
+            else sysAlert(res.error, 'Erro ao criar usuário', 'error');
         }, 'json');
     });
 
     $('#formEditUser').submit(function(e) {
         e.preventDefault();
-        const id     = $('#editUserId').val();
-        
+        const id = $('#editUserId').val();
+        const om = $('#editOm').val().trim();
+
         const perfis   = [];
         const vinculos = [];
         $('#editPerfisContainer .perfil-group').each(function() {
@@ -670,7 +815,7 @@ $(document).ready(function() {
         });
 
         if (perfis.length === 0) {
-            alert('Selecione pelo menos um perfil.');
+            sysAlert('Selecione pelo menos um <b>Perfil</b> antes de salvar.', 'Campo obrigatório', 'warning');
             return;
         }
 
@@ -678,12 +823,13 @@ $(document).ready(function() {
             type:      'user',
             action:    'editar',
             id:        id,
+            om:        om,
             id_perfis: perfis,
             vinculos:  vinculos,
             csrf_token: CSRF_TOKEN
         }, function(res) {
-            if(res.success) location.reload();
-            else alert('Erro: ' + res.error);
+            if (res.success) location.reload();
+            else sysAlert(res.error, 'Erro ao salvar alterações', 'error');
         }, 'json');
     });
 
@@ -711,22 +857,27 @@ $(document).ready(function() {
         if(!nome) return;
         
         $.post('api_admin.php', { type: 'catalog_add', table: table, nome: nome, csrf_token: CSRF_TOKEN }, function(res) {
-            if(res.success) {
+            if (res.success) {
                 $('#add_' + table).val('');
                 loadCatalog(table);
-            } else { alert('Erro: ' + res.error); }
+            } else { sysAlert(res.error, 'Erro ao adicionar item', 'error'); }
         }, 'json');
     });
 
     $(document).on('click', '.btn-del-catalog', function() {
         const table = $(this).data('table');
-        const id = $(this).data('id');
-        if(confirm('Excluir este item?')) {
-            $.post('api_admin.php', { type: 'catalog_del', table: table, id: id, csrf_token: CSRF_TOKEN }, function(res) {
-                if(res.success) loadCatalog(table);
-                else alert('Erro: ' + res.error);
-            }, 'json');
-        }
+        const id    = $(this).data('id');
+        sysConfirm(
+            'Deseja <b>excluir</b> este item do cadastro? Esta ação não pode ser desfeita.',
+            'Excluir Item',
+            function() {
+                $.post('api_admin.php', { type: 'catalog_del', table: table, id: id, csrf_token: CSRF_TOKEN }, function(res) {
+                    if (res.success) loadCatalog(table);
+                    else sysAlert(res.error, 'Erro ao excluir item', 'error');
+                }, 'json');
+            },
+            { btnLabel: 'Excluir', danger: true }
+        );
     });
 
     // Init Catalogs
@@ -809,22 +960,28 @@ $(document).ready(function() {
                 const btn = $(`[data-id="${id}"].btn-meta-save`);
                 btn.removeClass('btn-primary').addClass('btn-success');
                 setTimeout(() => btn.removeClass('btn-success').addClass('btn-primary'), 1500);
-            } else { alert('Erro: ' + res.error); }
+            } else { sysAlert(res.error, 'Erro ao salvar meta', 'error'); }
         }, 'json');
     });
 
     $(document).on('click', '.btn-meta-del', function() {
-        if (!confirm('Excluir este marco de meta?')) return;
         const id = $(this).data('id');
-        $.post('api_admin.php', { type: 'meta_del', id: id, csrf_token: CSRF_TOKEN }, function(res) {
-            if (res.success) loadMetas();
-            else alert('Erro: ' + res.error);
-        }, 'json');
+        sysConfirm(
+            'Deseja <b>excluir</b> este marco de meta? A ação não pode ser desfeita.',
+            'Excluir Marco de Meta',
+            function() {
+                $.post('api_admin.php', { type: 'meta_del', id: id, csrf_token: CSRF_TOKEN }, function(res) {
+                    if (res.success) loadMetas();
+                    else sysAlert(res.error, 'Erro ao excluir meta', 'error');
+                }, 'json');
+            },
+            { btnLabel: 'Excluir', danger: true }
+        );
     });
 
     $('#btn_add_meta').click(function() {
         const grupo = $('#add_meta_grupo_custom').val().trim() || $('#add_meta_grupo').val();
-        if (!grupo) { alert('Selecione ou informe um grupo.'); return; }
+        if (!grupo) { sysAlert('Selecione ou informe um <b>Grupo / Meta</b>.', 'Campo obrigatório', 'warning'); return; }
         $.post('api_admin.php', {
             type: 'meta_add',
             meta_grupo:  grupo,
@@ -838,7 +995,7 @@ $(document).ready(function() {
                 $('#add_meta_data, #add_meta_emp, #add_meta_liq_cred, #add_meta_liq_rpnp, #add_meta_grupo_custom').val('');
                 $('#add_meta_grupo').val('');
                 loadMetas();
-            } else { alert('Erro: ' + res.error); }
+            } else { sysAlert(res.error, 'Erro ao adicionar marco', 'error'); }
         }, 'json');
     });
 
@@ -878,11 +1035,17 @@ $(document).ready(function() {
     $('#logs-tab').on('shown.bs.tab', loadLogs);
 
     $('#btn_limpar_logs').click(function() {
-        if (!confirm('Tem certeza que deseja limpar TODOS os logs de acesso? Esta ação não pode ser desfeita.')) return;
-        $.post('api_admin.php', { type: 'log_clear', csrf_token: CSRF_TOKEN }, function(res) {
-            if (res.success) loadLogs();
-            else alert('Erro: ' + res.error);
-        }, 'json');
+        sysConfirm(
+            '<b>Atenção:</b> Todos os registros de log serão permanentemente apagados. Esta ação <u>não pode ser desfeita</u>.',
+            'Limpar Todos os Logs',
+            function() {
+                $.post('api_admin.php', { type: 'log_clear', csrf_token: CSRF_TOKEN }, function(res) {
+                    if (res.success) loadLogs();
+                    else sysAlert(res.error, 'Erro ao limpar logs', 'error');
+                }, 'json');
+            },
+            { btnLabel: 'Limpar Tudo', danger: true }
+        );
     });
 
 });

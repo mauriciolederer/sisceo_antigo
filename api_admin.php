@@ -38,13 +38,14 @@ try {
                 $vinculos_raw = !empty($vinculos_raw) ? [$vinculos_raw] : [];
             }
             $vinculos = array_filter(array_map('trim', $vinculos_raw));
+            $om       = trim($_POST['om'] ?? '');
 
             if (!empty($id_perfis)) {
                 // Escolher o primeiro perfil como principal para compatibilidade
                 $id_perfil_principal = reset($id_perfis);
-                // Atualizar perfil principal e status
-                $stmt = $pdo->prepare("UPDATE tb_usuarios SET id_perfil = ?, status = 'Aprovado' WHERE id = ?");
-                $stmt->execute([$id_perfil_principal, $id]);
+                // Atualizar perfil principal, OM e status
+                $stmt = $pdo->prepare("UPDATE tb_usuarios SET id_perfil = ?, om = ?, status = 'Aprovado' WHERE id = ?");
+                $stmt->execute([$id_perfil_principal, $om ?: null, $id]);
 
                 // Substituir perfis na tabela many-to-many
                 $pdo->prepare("DELETE FROM tb_usuario_perfis WHERE id_usuario = ?")->execute([$id]);
@@ -72,65 +73,13 @@ try {
             }
 
         } elseif ($action === 'add') {
-            $nome = trim($_POST['nome'] ?? '');
+            $nome  = trim($_POST['nome'] ?? '');
             $login = trim($_POST['login'] ?? '');
             $senha = $_POST['senha'] ?? '';
+
             $id_perfis_raw = $_POST['id_perfis'] ?? [];
             if (!is_array($id_perfis_raw)) {
                 $id_perfis_raw = !empty($id_perfis_raw) ? [$id_perfis_raw] : [];
-            }
-            $id_perfis = array_filter(array_map('intval', $id_perfis_raw));
-
-            if ($nome && $login && $senha && !empty($id_perfis)) {
-                // Verificar se login já existe
-                $stmt_check = $pdo->prepare("SELECT id FROM tb_usuarios WHERE login = ?");
-                $stmt_check->execute([$login]);
-                if ($stmt_check->fetch()) {
-                    echo json_encode(['success' => false, 'error' => 'Login já existe.']);
-                    exit;
-                }
-
-                $hash = password_hash($senha, PASSWORD_DEFAULT);
-                // Escolher o primeiro perfil como principal
-                $id_perfil_principal = reset($id_perfis);
-                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, status, created_at) VALUES (?, ?, ?, ?, 'Aprovado', NOW())");
-                $stmt->execute([$nome, $login, $hash, $id_perfil_principal]);
-
-                $new_id = $pdo->lastInsertId();
-
-                // Inserir perfis múltiplos
-                $stmt_p = $pdo->prepare("INSERT INTO tb_usuario_perfis (id_usuario, id_perfil) VALUES (?, ?)");
-                foreach ($id_perfis as $id_p) {
-                    $stmt_p->execute([$new_id, $id_p]);
-                }
-            } else {
-                echo json_encode(['success' => false, 'error' => 'Preencha todos os campos obrigatórios.']);
-                exit;
-            }
-
-        } elseif ($action === 'editar') {
-            $id_perfis_raw = $_POST['id_perfis'] ?? [];
-            if (!is_array($id_perfis_raw)) {
-                $id_perfis_raw = !empty($id_perfis_raw) ? [$id_perfis_raw] : [];
-            }
-            $id_perfis = array_filter(array_map('intval', $id_perfis_raw));
-
-            if (!empty($id_perfis)) {
-                // Escolher o primeiro perfil como principal para compatibilidade
-                $id_perfil_principal = reset($id_perfis);
-                // Atualizar perfil principal e status
-                $stmt = $pdo->prepare("UPDATE tb_usuarios SET id_perfil = ?, status = 'Aprovado' WHERE id = ?");
-                $stmt->execute([$id_perfil_principal, $id]);
-
-                // Substituir perfis na tabela many-to-many
-                $pdo->prepare("DELETE FROM tb_usuario_perfis WHERE id_usuario = ?")->execute([$id]);
-                $stmt_p = $pdo->prepare("INSERT INTO tb_usuario_perfis (id_usuario, id_perfil) VALUES (?, ?)");
-                foreach ($id_perfis as $id_p) {
-                    $stmt_p->execute([$id, $id_p]);
-                }
-            } else {
-                echo json_encode(['success' => false, 'error' => 'Selecione pelo menos um perfil.']);
-                exit;
             }
             $id_perfis = array_filter(array_map('intval', $id_perfis_raw));
 
@@ -140,6 +89,7 @@ try {
                 $vinculos_raw = !empty($vinculos_raw) ? [$vinculos_raw] : [];
             }
             $vinculos = array_filter(array_map('trim', $vinculos_raw));
+            $om       = trim($_POST['om'] ?? '');
 
             if ($nome && $login && $senha && !empty($id_perfis)) {
                 // Verificar se login já existe
@@ -153,8 +103,9 @@ try {
                 $hash = password_hash($senha, PASSWORD_DEFAULT);
                 // Escolher o primeiro perfil como principal
                 $id_perfil_principal = reset($id_perfis);
-                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, vinculo, status, created_at) VALUES (?, ?, ?, ?, ?, 'Aprovado', NOW())");
-                $stmt->execute([$nome, $login, $hash, $id_perfil_principal, !empty($vinculos) ? reset($vinculos) : null]);
+                $primeiro_vinculo = !empty($vinculos) ? reset($vinculos) : null;
+                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, om, vinculo, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'Aprovado', NOW())");
+                $stmt->execute([$nome, $login, $hash, $id_perfil_principal, $om ?: null, $primeiro_vinculo]);
 
                 $new_id = $pdo->lastInsertId();
 
