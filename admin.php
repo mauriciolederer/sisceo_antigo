@@ -64,6 +64,9 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
   <li class="nav-item" role="presentation">
     <button class="nav-link" id="servidor-tab" data-bs-toggle="tab" data-bs-target="#servidor-pane" type="button" role="tab"><i class="bi bi-server me-1"></i>Servidor</button>
   </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="backup-tab" data-bs-toggle="tab" data-bs-target="#backup-pane" type="button" role="tab"><i class="bi bi-cloud-download-fill me-1"></i>Backup</button>
+  </li>
 </ul>
 
 <div class="tab-content" id="adminTabsContent">
@@ -384,6 +387,45 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
     </div>
   </div>
 
+  <!-- ABA BACKUP -->
+  <div class="tab-pane fade" id="backup-pane" role="tabpanel">
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3">
+            <i class="bi bi-database-down me-2 text-success"></i> Backup do Banco de Dados
+          </div>
+          <div class="card-body">
+            <p class="text-muted small">Gera um arquivo SQL contendo todas as tabelas e dados do sistema, compactado em um ZIP.</p>
+            <div class="alert alert-warning py-2 small border-0">
+              <i class="bi bi-exclamation-triangle me-1"></i> Dependendo do volume de dados, este processo pode levar alguns segundos.
+            </div>
+            <button class="btn btn-success w-100 btn-generate-backup" data-action="db">
+              <i class="bi bi-download me-1"></i> Baixar Backup SQL (.zip)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-header bg-white fw-bold py-3">
+            <i class="bi bi-file-earmark-zip me-2 text-primary"></i> Backup do Sistema (Arquivos)
+          </div>
+          <div class="card-body">
+            <p class="text-muted small">Gera um arquivo ZIP contendo todos os arquivos do código-fonte e documentos do sistema.</p>
+            <div class="alert alert-info py-2 small border-0">
+              <i class="bi bi-info-circle me-1"></i> Pastas como .git e arquivos temporários serão excluídos automaticamente.
+            </div>
+            <button class="btn btn-primary w-100 btn-generate-backup" data-action="files">
+              <i class="bi bi-download me-1"></i> Baixar Backup do Sistema (.zip)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <!-- Modal de Edição de Perfil (Multi-Vínculo) -->
@@ -570,6 +612,34 @@ function sysAlert(msg, title, type = 'error') {
 }
 
 $(document).ready(function() {
+    // --- LÓGICA DE BACKUP ---
+    $('.btn-generate-backup').click(function() {
+        const action = $(this).data('action');
+        const btn = $(this);
+        const originalHtml = btn.html();
+
+        sysConfirm(
+            `Você está prestes a gerar um ${action === 'db' ? 'backup do banco de dados' : 'backup completo do sistema'}. O arquivo será gerado e baixado imediatamente para o seu computador. Deseja continuar?`,
+            'Confirmar Backup',
+            function() {
+                // Como é um download de arquivo, usamos window.location para o endpoint que envia os headers de download
+                const url = `api_backup.php?action=${action}&csrf_token=${CSRF_TOKEN}`;
+                
+                // Mostrar feedback visual de processamento
+                btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Processando...');
+                
+                // Iniciar o download
+                window.location.href = url;
+
+                // Restaurar o botão após um tempo (estimado para o início do download)
+                setTimeout(() => {
+                    btn.prop('disabled', false).html(originalHtml);
+                }, 5000);
+            },
+            { btnLabel: 'Gerar e Baixar', btnClass: action === 'db' ? 'btn-success' : 'btn-primary' }
+        );
+    });
+
     // Ações de Usuário (Aprovar, Bloquear, Reset, Excluir)
     $('.btn-user-action').click(function() {
         const id     = $(this).data('id');
