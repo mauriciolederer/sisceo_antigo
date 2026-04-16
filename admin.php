@@ -218,20 +218,20 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
             <input type="text" id="add_meta_grupo_custom" class="form-control form-control-sm mt-1" placeholder="Ou digite novo grupo...">
           </div>
           <div class="col-md-2">
-            <label class="form-label small fw-bold">Data Limite <span class="text-muted">(MM-DD)</span></label>
-            <input type="text" id="add_meta_data" class="form-control form-control-sm" placeholder="ex: 04-30">
+            <label class="form-label small fw-bold">Data Limite <span class="text-muted">(DD-MM)</span></label>
+            <input type="text" id="add_meta_data" class="form-control form-control-sm" placeholder="ex: 30-04">
           </div>
           <div class="col-md-2">
-            <label class="form-label small fw-bold">% Emp. Cred</label>
-            <input type="number" id="add_meta_emp" class="form-control form-control-sm" min="0" max="100" step="0.01" placeholder="0-100">
+            <label class="form-label small fw-bold">% Emp.</label>
+            <input type="number" id="add_meta_emp" class="form-control form-control-sm" min="0" max="100" step="1" placeholder="0-100">
           </div>
           <div class="col-md-2">
             <label class="form-label small fw-bold">% Liq. Cred</label>
-            <input type="number" id="add_meta_liq_cred" class="form-control form-control-sm" min="0" max="100" step="0.01" placeholder="0-100">
+            <input type="number" id="add_meta_liq_cred" class="form-control form-control-sm" min="0" max="100" step="1" placeholder="0-100">
           </div>
           <div class="col-md-2">
             <label class="form-label small fw-bold">% Liq. RPNP</label>
-            <input type="number" id="add_meta_liq_rpnp" class="form-control form-control-sm" min="0" max="100" step="0.01" placeholder="0-100">
+            <input type="number" id="add_meta_liq_rpnp" class="form-control form-control-sm" min="0" max="100" step="1" placeholder="0-100">
           </div>
           <div class="col-md-1">
             <button class="btn btn-success btn-sm w-100" id="btn_add_meta"><i class="bi bi-plus-lg"></i> Salvar</button>
@@ -662,7 +662,7 @@ $(document).ready(function() {
             },
             reset: {
                 title:    'Resetar Senha',
-                msg:      "A senha será redefinida para <b>Exército@123</b>. O usuário deverá alterá-la no próximo acesso.",
+                msg:      "A senha será redefinida para <b>logistica@123</b>. O usuário deverá alterá-la no próximo acesso.",
                 btn:      'Resetar Senha',
                 btnClass: 'btn-warning',
                 danger:   false
@@ -976,17 +976,20 @@ $(document).ready(function() {
             });
 
             Object.keys(grupos).sort().forEach(grupo => {
-                const rows = grupos[grupo].map(r => `
+                const rows = grupos[grupo].map(r => {
+                    const dataFmt = r.data_limite ? r.data_limite.split('-').reverse().join('-') : '';
+                    return `
                     <tr data-id="${r.id}">
-                        <td><input type="text" class="form-control form-control-sm meta-data" value="${r.data_limite}" style="width:90px" title="Formato MM-DD"></td>
-                        <td><input type="number" class="form-control form-control-sm meta-emp" value="${r.emp_cred}" min="0" max="100" step="0.01" style="width:90px"></td>
-                        <td><input type="number" class="form-control form-control-sm meta-liq-cred" value="${r.liq_cred}" min="0" max="100" step="0.01" style="width:90px"></td>
-                        <td><input type="number" class="form-control form-control-sm meta-liq-rpnp" value="${r.liq_rpnp}" min="0" max="100" step="0.01" style="width:90px"></td>
+                        <td><input type="text" class="form-control form-control-sm meta-data" value="${dataFmt}" style="width:100px" placeholder="DD-MM"></td>
+                        <td><input type="number" class="form-control form-control-sm meta-emp" value="${Math.round(r.emp_cred)}" min="0" max="100" step="1" style="width:80px"></td>
+                        <td><input type="number" class="form-control form-control-sm meta-liq-cred" value="${Math.round(r.liq_cred)}" min="0" max="100" step="1" style="width:80px"></td>
+                        <td><input type="number" class="form-control form-control-sm meta-liq-rpnp" value="${Math.round(r.liq_rpnp)}" min="0" max="100" step="1" style="width:80px"></td>
                         <td>
                             <button class="btn btn-sm btn-primary btn-meta-save me-1" data-id="${r.id}" title="Salvar"><i class="bi bi-floppy"></i></button>
                             <button class="btn btn-sm btn-outline-danger btn-meta-del" data-id="${r.id}" title="Excluir"><i class="bi bi-trash"></i></button>
                         </td>
-                    </tr>`);
+                    </tr>`;
+                });
 
                 container.append(`
                     <div class="card border-0 shadow-sm mb-3">
@@ -998,8 +1001,8 @@ $(document).ready(function() {
                                 <table class="table table-sm table-hover align-middle mb-0" style="font-size:0.88rem">
                                     <thead class="table-light">
                                         <tr>
-                                            <th>Data Limite <small class="text-muted">(MM-DD)</small></th>
-                                            <th>% Emp. Cred</th>
+                                            <th>Data Limite <small class="text-muted">(DD-MM)</small></th>
+                                            <th>% Emp.</th>
                                             <th>% Liq. Cred</th>
                                             <th>% Liq. RPNP</th>
                                             <th>Ações</th>
@@ -1017,10 +1020,12 @@ $(document).ready(function() {
     $(document).on('click', '.btn-meta-save', function() {
         const tr = $(this).closest('tr');
         const id = $(this).data('id');
+        const rawData = tr.find('.meta-data').val();
+        const dataDb = rawData ? rawData.split('-').reverse().join('-') : '';
         $.post('api_admin.php', {
             type: 'meta_save',
             id: id,
-            data_limite: tr.find('.meta-data').val(),
+            data_limite: dataDb,
             emp_cred:    tr.find('.meta-emp').val(),
             liq_cred:    tr.find('.meta-liq-cred').val(),
             liq_rpnp:    tr.find('.meta-liq-rpnp').val(),
@@ -1052,10 +1057,12 @@ $(document).ready(function() {
     $('#btn_add_meta').click(function() {
         const grupo = $('#add_meta_grupo_custom').val().trim() || $('#add_meta_grupo').val();
         if (!grupo) { sysAlert('Selecione ou informe um <b>Grupo / Meta</b>.', 'Campo obrigatório', 'warning'); return; }
+        const rawData = $('#add_meta_data').val();
+        const dataDb = rawData ? rawData.split('-').reverse().join('-') : '';
         $.post('api_admin.php', {
             type: 'meta_add',
             meta_grupo:  grupo,
-            data_limite: $('#add_meta_data').val(),
+            data_limite: dataDb,
             emp_cred:    $('#add_meta_emp').val() || 0,
             liq_cred:    $('#add_meta_liq_cred').val() || 0,
             liq_rpnp:    $('#add_meta_liq_rpnp').val() || 0,

@@ -94,8 +94,11 @@ class Auth {
         // Permitir acesso se qualquer vínculo corresponder
         $filter = " AND (`om` IN (" . $in_list . ") OR `gu` IN (" . $in_list . ") OR `classe_secao` IN (" . $in_list . ") OR `gestao` IN (" . $in_list . "))";
 
-        // Caso especial para tabelas que usam codug
-        if ($table_name === 'tb_ne_itens' || $table_name === 'tb_saldos_liquidar') {
+        // Caso especial para tb_ne_itens - usa campos existentes na tabela
+        if ($table_name === 'tb_ne_itens') {
+            // tb_ne_itens tem: codug, classe_secao, gestao
+            $filter = " AND (`classe_secao` IN (" . $in_list . ") OR `gestao` IN (" . $in_list . "))";
+        } elseif ($table_name === 'tb_saldos_liquidar') {
             $filter .= " OR `codug` IN (SELECT DISTINCT `ug` FROM `tb_creditos_ano` WHERE `om` IN (" . $in_list . ") OR `gu` IN (" . $in_list . ") OR `classe_secao` IN (" . $in_list . ") OR `gestao` IN (" . $in_list . "))";
         }
 

@@ -53,7 +53,9 @@ foreach ($filters as $k => $v) {
 
 $whereSQL = ($whereSQL !== "") ? 'WHERE ' . $whereSQL : 'WHERE 1=1';
 require_once 'auth.php';
-$whereSQL .= Auth::getSecurityFilter($pdo, $table);
+$secFilter = Auth::getSecurityFilter($pdo, $table);
+
+$whereSQL .= $secFilter;
 
 $sqlMain = "SELECT * FROM `$table` $whereSQL";
 

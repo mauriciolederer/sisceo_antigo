@@ -113,10 +113,10 @@ try {
     if ($idAdmin) {
         $check = $pdo->query("SELECT id FROM tb_usuarios WHERE login = 'admin'")->fetchColumn();
         if (!$check) {
-            $senha = password_hash('Exército@123', PASSWORD_DEFAULT);
+            $senha = password_hash('logistica@123', PASSWORD_DEFAULT);
             $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, status) VALUES (?, ?, ?, ?, ?)");
             $stmt->execute(['Administrador Geral', 'admin', $senha, $idAdmin, 'Aprovado']);
-            echo "Admin criado (admin / Exército@123).\n";
+            echo "Admin criado (admin / logistica@123).\n";
         }
     }
 } catch(Exception $e){}

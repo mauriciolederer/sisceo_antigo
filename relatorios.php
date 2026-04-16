@@ -309,7 +309,7 @@ document.addEventListener("DOMContentLoaded", function () {
             for(let i=0; i<tableData.identColumns.length; i++) {
                 footerHtml += '<td>'+(i===0 ? 'TOTAIS' : '')+'</td>';
             }
-            tableData.columns.forEach(c => { footerHtml += '<td>'+renderMoney(tableData.totals[c.key])+'</td>'; });
+            tableData.columns.forEach(c => { footerHtml += '<td class="text-end">'+renderMoney(tableData.totals[c.key], 'display')+'</td>'; });
             $('#tblFooter').html(footerHtml);
 
             // Renderizar Gráfico com dados SEM extraCols

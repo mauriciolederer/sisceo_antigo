@@ -136,7 +136,7 @@ try {
             $stmt->execute([$id]);
 
         } elseif ($action === 'reset') {
-            $hash = password_hash('Exército@123', PASSWORD_DEFAULT);
+            $hash = password_hash('logistica@123', PASSWORD_DEFAULT);
             $stmt = $pdo->prepare("UPDATE tb_usuarios SET senha = ? WHERE id = ?");
             $stmt->execute([$hash, $id]);
         }

@@ -139,11 +139,18 @@ document.addEventListener("DOMContentLoaded", function () {
         $.ajax({
             url: 'api_metas.php', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
             success: function(res) {
-                let d = res.data;
-                let t = res.targets;
+                if (res.error) {
+                    $(loader).hide();
+                    $(targetDiv).html('<div class="col-12 text-center text-danger py-4"><i class="bi bi-exclamation-triangle-fill me-2"></i> Erro na API: ' + res.error + '</div>');
+                    $('#status-sync').html('<i class="bi bi-x-circle-fill text-danger"></i> Erro na Sincronização');
+                    return;
+                }
+                
+                let d = res.data || {};
+                let t = res.targets || {};
                 let pIdx = res.timeline.past_idx;
                 let nIdx = res.timeline.next_idx;
-                let labels = res.timeline.labels;
+                let labels = res.timeline.labels || [];
                 let dates = res.timeline.dates; // datas brutas MM-DD
                 
                 // Helper: dado o array de marcos de um grupo, retorna o alvo
@@ -182,52 +189,62 @@ document.addEventListener("DOMContentLoaded", function () {
                     return { past, next, pastLabel, nextLabel };
                 }
                 
-                Object.keys(d).forEach(grupo => {
-                    if(!t[grupo] || d[grupo].length === 0) return;
-                    
-                    const metaInfo = t[grupo];
-                    const { past, next, pastLabel, nextLabel } = getTargetsForGroup(metaInfo);
-                    
-                    const tgEmpCred_p  = past ? past.emp_cred  : 0;
-                    const tgEmpCred_n  = next ? next.emp_cred  : 100;
-                    const tgLiqCred_p  = past ? past.liq_cred  : 0;
-                    const tgLiqCred_n  = next ? next.liq_cred  : 100;
-                    const tgLiqRpnp_p  = past ? past.liq_rpnp  : 0;
-                    const tgLiqRpnp_n  = next ? next.liq_rpnp  : 100;
-                    const nomeT_p = pastLabel;
-                    const nomeT_n = nextLabel;
-                    const hasPast = past !== null;
-                    
-                    let domId_1 = `cht_${currentAba}_grp_${grupo.replace(/\s/g,'')}_1`;
-                    let domId_2 = `cht_${currentAba}_grp_${grupo.replace(/\s/g,'')}_2`;
-
-                    // Lógica para Créditos do Ano (2 Charts por grupo: Empenho e Liquidação)
-                    if (currentAba === 'creditos_ano') {
-                        $(targetDiv).append(`
-                            <div class="col-12 mb-4">
-                                <h5 class="fw-bold text-success border-bottom pb-2"><i class="bi bi-tag-fill me-2"></i> ${grupo}</h5>
-                            </div>
-                            <div class="col-xl-6 col-lg-12 mb-4"><div class="card shadow-sm"><div class="card-body" id="${domId_1}"></div></div></div>
-                            <div class="col-xl-6 col-lg-12 mb-4"><div class="card shadow-sm"><div class="card-body" id="${domId_2}"></div></div></div>
-                        `);
+                const grupos = Object.keys(d);
+                if (grupos.length === 0) {
+                    $(targetDiv).html('<div class="col-12 text-center text-muted py-5"><i class="bi bi-info-circle me-2"></i> Nenhum dado encontrado para os filtros selecionados.</div>');
+                } else {
+                    grupos.forEach(grupo => {
+                        if(!t[grupo] || d[grupo].length === 0) return;
                         
-                        montarGraficoCombo(domId_1, grupo + ' - Empenho (%)', d[grupo], 'pct_emp', tgEmpCred_p, tgEmpCred_n, nomeT_p, nomeT_n, hasPast);
-                        montarGraficoCombo(domId_2, grupo + ' - Liquidação (%)', d[grupo], 'pct_liq', tgLiqCred_p, tgLiqCred_n, nomeT_p, nomeT_n, hasPast);
-                    } 
-                    // Lógica para RPNP (1 Chart por grupo: Liquidação)
-                    else {
-                        $(targetDiv).append(`
-                            <div class="col-12 mb-4">
-                                <h5 class="fw-bold text-success border-bottom pb-2"><i class="bi bi-tag-fill me-2"></i> ${grupo}</h5>
-                            </div>
-                            <div class="col-xl-12 mb-4"><div class="card shadow-sm"><div class="card-body" id="${domId_2}"></div></div></div>
-                        `);
-                        montarGraficoCombo(domId_2, grupo + ' - Liquidação RPNP (%)', d[grupo], 'pct_liq', tgLiqRpnp_p, tgLiqRpnp_n, nomeT_p, nomeT_n, hasPast);
-                    }
-                });
+                        const metaInfo = t[grupo];
+                        const { past, next, pastLabel, nextLabel } = getTargetsForGroup(metaInfo);
+                        
+                        const tgEmpCred_p  = past ? past.emp_cred  : 0;
+                        const tgEmpCred_n  = next ? next.emp_cred  : 100;
+                        const tgLiqCred_p  = past ? past.liq_cred  : 0;
+                        const tgLiqCred_n  = next ? next.liq_cred  : 100;
+                        const tgLiqRpnp_p  = past ? past.liq_rpnp  : 0;
+                        const tgLiqRpnp_n  = next ? next.liq_rpnp  : 100;
+                        const nomeT_p = pastLabel;
+                        const nomeT_n = nextLabel;
+                        const hasPast = past !== null;
+                        
+                        let domId_1 = `cht_${currentAba}_grp_${grupo.replace(/\s/g,'')}_1`;
+                        let domId_2 = `cht_${currentAba}_grp_${grupo.replace(/\s/g,'')}_2`;
+
+                        // Lógica para Créditos do Ano (2 Charts por grupo: Empenho e Liquidação)
+                        if (currentAba === 'creditos_ano') {
+                            $(targetDiv).append(`
+                                <div class="col-12 mb-4">
+                                    <h5 class="fw-bold text-success border-bottom pb-2"><i class="bi bi-tag-fill me-2"></i> ${grupo}</h5>
+                                </div>
+                                <div class="col-xl-6 col-lg-12 mb-4"><div class="card shadow-sm"><div class="card-body" id="${domId_1}"></div></div></div>
+                                <div class="col-xl-6 col-lg-12 mb-4"><div class="card shadow-sm"><div class="card-body" id="${domId_2}"></div></div></div>
+                            `);
+                            
+                            montarGraficoCombo(domId_1, grupo + ' - Empenho (%)', d[grupo], 'pct_emp', tgEmpCred_p, tgEmpCred_n, nomeT_p, nomeT_n, hasPast);
+                            montarGraficoCombo(domId_2, grupo + ' - Liquidação (%)', d[grupo], 'pct_liq', tgLiqCred_p, tgLiqCred_n, nomeT_p, nomeT_n, hasPast);
+                        } 
+                        // Lógica para RPNP (1 Chart por grupo: Liquidação)
+                        else {
+                            $(targetDiv).append(`
+                                <div class="col-12 mb-4">
+                                    <h5 class="fw-bold text-success border-bottom pb-2"><i class="bi bi-tag-fill me-2"></i> ${grupo}</h5>
+                                </div>
+                                <div class="col-xl-12 mb-4"><div class="card shadow-sm"><div class="card-body" id="${domId_2}"></div></div></div>
+                            `);
+                            montarGraficoCombo(domId_2, grupo + ' - Liquidação RPNP (%)', d[grupo], 'pct_liq', tgLiqRpnp_p, tgLiqRpnp_n, nomeT_p, nomeT_n, hasPast);
+                        }
+                    });
+                }
                 
                 $(loader).hide();
                 $('#status-sync').html('<i class="bi bi-check-circle-fill text-success"></i> Gráficos Rendenizados'); 
+            },
+            error: function(xhr) {
+                $(loader).hide();
+                $(targetDiv).html('<div class="col-12 text-center text-danger py-4"><i class="bi bi-exclamation-triangle-fill me-2"></i> Erro de conexão com o servidor.</div>');
+                $('#status-sync').html('<i class="bi bi-x-circle-fill text-danger"></i> Erro de Rede');
             }
         });
     }

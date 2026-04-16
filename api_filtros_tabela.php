@@ -24,12 +24,12 @@ $tableColsMap = [
     ],
     'tb_rpnp' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-        'acao' => 'acao', 'po' => 'Plano Orçamentário', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+        'acao' => 'acao', 'po' => 'po_codigo', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ],
     'tb_rpp' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-        'acao' => 'acao', 'po' => 'Plano Orçamentário', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
+        'acao' => 'acao', 'po' => 'po_codigo', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo', 'nd' => 'nd'
     ],
     'tb_saldos_liquidar' => [

@@ -11,7 +11,7 @@ $filters = isset($req['filters']) ? $req['filters'] : [];
 
 $colMap = [
     'gestao' => 'gestao', 'gu' => 'gu', 'om' => 'om', 'ug' => 'ug',
-    'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'gestor_da_acao',
+    'acao' => 'po_acao', 'po' => 'po_codigo', 'pi' => 'pi', 'gestor_da_acao' => 'gestor_da_acao',
     'classe_secao' => 'classe_secao', 'grupo' => 'grupo'
 ];
 
@@ -31,25 +31,10 @@ $whereSQL = ($whereSQL !== "") ? 'WHERE ' . $whereSQL : 'WHERE 1=1';
 require_once 'auth.php';
 $whereSQL .= Auth::getSecurityFilter($pdo, $table);
 
-$caseSQL = "
-CASE
-  WHEN po_codigo = '0006' AND po_acao = '212B' AND pi LIKE 'E6SU%' THEN 'Alimentação'
-  WHEN po_acao = '2865' THEN 'Suprimento de Fardamento'
-  WHEN po_acao = '2919' THEN 'Fiscalização de Produtos Controlados'
-  WHEN po_acao = '212O' THEN 'Movimentação'
-  WHEN po_acao = '2004' THEN 'Saúde'
-  WHEN po_acao IN ('219D', '20XH', '15F1', '21DO') THEN 'Engenharia'
-  WHEN po_acao IN ('14T4', '14T5', '3138', '14LW', '13DB', '21D1') THEN 'PEE'
-  WHEN rp_codigo IN ('6', '7', '8', '9') THEN 'Emenda Parlamentar'
-  WHEN rp_codigo = '2' THEN 'Discricionária'
-  ELSE 'Sem meta'
-END
-";
-
 if ($aba === 'creditos_ano') {
-    $q = "SELECT $caseSQL AS meta_grupo, om, SUM(empenhado) as s_emp, SUM(liquidado) as s_liq, SUM(total) as s_total FROM `$table` $whereSQL GROUP BY meta_grupo, om";
+    $q = "SELECT `nome_da_meta` AS meta_grupo, om, SUM(empenhado) as s_emp, SUM(liquidado) as s_liq, SUM(total) as s_total FROM `$table` $whereSQL GROUP BY meta_grupo, om";
 } else {
-    $q = "SELECT $caseSQL AS meta_grupo, om, SUM(liquidado) as s_liq, SUM(total) as s_total FROM `$table` $whereSQL GROUP BY meta_grupo, om";
+    $q = "SELECT `nome_da_meta` AS meta_grupo, om, SUM(liquidado) as s_liq, SUM(total) as s_total FROM `$table` $whereSQL GROUP BY meta_grupo, om";
 }
 
 try {

@@ -26,7 +26,7 @@ try {
         
         if ($op === 'INCLUSAO' || $op === 'REFORÇO') {
             $totalNE += $val;
-        } elseif ($op === 'ANULACAO' || $op === 'ANULAÇÃO POR BAIXA DE SALDO' || $op === 'NAO SE APLICA') {
+        } elseif ($op === 'ANULACAO' || $op === 'ANULAÇÃO POR BAIXA DE SALDO') {
             $totalNE -= $val;
         }
         
