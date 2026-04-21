@@ -27,7 +27,7 @@ require_once 'auth.php';
 $whereSQL .= Auth::getSecurityFilter($pdo);
 
 // Consultas
-$qCreditos = "SELECT SUM(disponivel + empenhado) as receb, SUM(disponivel) as disp, SUM(empenhado) as emp, SUM(a_liquidar) as aliq, SUM(liquidado) as liq FROM tb_creditos_ano $whereSQL";
+$qCreditos = "SELECT SUM(total) as receb, SUM(disponivel) as disp, SUM(empenhado) as emp, SUM(a_liquidar) as aliq, SUM(liquidado) as liq FROM tb_creditos_ano $whereSQL";
 $sCred = $pdo->prepare($qCreditos); $sCred->execute($params); $rCred = $sCred->fetch(PDO::FETCH_ASSOC);
 
 $qRPNP = "SELECT SUM(total) as insc, SUM(a_liquidar) as aliq, SUM(liquidado) as liq, SUM(cancelado) as canc FROM tb_rpnp $whereSQL";

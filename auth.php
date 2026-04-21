@@ -49,20 +49,45 @@ if (!isset($_SESSION['usuario_id']) && !in_array($current_page, $public_routes))
 class Auth {
     /**
      * Carrega os vínculos do usuário na sessão (chamado após login)
+     * Busca tanto na tabela de múltiplos vínculos quanto na tabela de usuários
      */
     public static function loadVinculos($pdo, $id_usuario) {
+        // Primeiro tenta na tabela de múltiplos vínculos
         $stmt = $pdo->prepare("SELECT vinculo FROM tb_usuario_vinculos WHERE id_usuario = ? ORDER BY vinculo ASC");
         $stmt->execute([$id_usuario]);
-        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $vinculos = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        
+        // Se não encontrou, busca o vínculo direto da tabela de usuários
+        if (empty($vinculos)) {
+            $stmt = $pdo->prepare("SELECT vinculo FROM tb_usuarios WHERE id = ?");
+            $stmt->execute([$id_usuario]);
+            $v = $stmt->fetch(PDO::FETCH_COLUMN);
+            if ($v) {
+                $vinculos = [$v];
+            }
+        }
+        
+        return $vinculos;
     }
 
     /**
      * Carrega os perfis do usuário na sessão (chamado após login)
+     * Busca tanto na tabela de múltiplos perfis quanto na tabela de usuários
      */
     public static function loadPerfis($pdo, $id_usuario) {
+        // Primeiro tenta na tabela de múltiplos perfis
         $stmt = $pdo->prepare("SELECT p.nome FROM tb_usuario_perfis up JOIN tb_perfis p ON up.id_perfil = p.id WHERE up.id_usuario = ? ORDER BY p.nome ASC");
         $stmt->execute([$id_usuario]);
-        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+        $perfis = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        
+        // Se não encontrou, busca o perfil direto da tabela de usuários
+        if (empty($perfis)) {
+            $stmt = $pdo->prepare("SELECT p.nome FROM tb_usuarios u JOIN tb_perfis p ON u.id_perfil = p.id WHERE u.id = ?");
+            $stmt->execute([$id_usuario]);
+            $perfis = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        }
+        
+        return $perfis;
     }
 
     /**
@@ -80,7 +105,7 @@ class Auth {
             $vinculos = [$_SESSION['vinculo']];
         }
 
-        if (in_array('Administrador', $perfis) || in_array('Cmt RM', $perfis)) {
+        if (in_array('Administrador', $perfis) || in_array('Gestor RM', $perfis)) {
             return ""; // Acesso irrestrito
         }
 

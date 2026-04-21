@@ -97,7 +97,7 @@ try {
 }
 
 // Inserir Perfis
-$perfis = ['Administrador', 'Cmt RM', 'Gestor Escalão', 'Gestor Seção', 'Gestor GU', 'Gestor OM'];
+$perfis = ['Administrador', 'Gestor RM', 'Gestor Escalão', 'Gestor Seção', 'Gestor GU', 'Gestor OM'];
 foreach ($perfis as $p) {
     try {
         $stmt = $pdo->prepare("INSERT IGNORE INTO `tb_perfis` (`nome`) VALUES (?)");

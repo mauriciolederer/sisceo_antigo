@@ -29,7 +29,7 @@ O SisCEO utiliza uma paleta de cores inspirada na institucionalidade militar:
 
 #### 3.1. Autenticação e Segurança (`auth.php`)
 O sistema implementa um Controle de Acesso Baseado em Perfil (RBAC):
-*   **Perfis:** Administrador, Cmt RM, Gestor Escalão, Gestor Seção, Gestor GU, Gestor OM.
+*   **Perfis:** Administrador, Gestor RM, Gestor Escalão, Gestor Seção, Gestor GU, Gestor OM.
 *   **Compartimentação:** A função `Auth::getSecurityFilter()` garante que gestores de níveis inferiores visualizem apenas os dados vinculados à sua unidade (filtragem em nível de banco de dados).
 
 #### 3.2. Dashboard Principal (`index.php`)

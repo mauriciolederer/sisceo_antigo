@@ -300,7 +300,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 "data": tableData.data,
                 "columns": columnsArr,
                 "language": { "url": "assets/plugins/datatables/pt-BR.json" },
-                "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6"p>>',
+                "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6 text-end"p>>',
                 "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-spreadsheet"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }]
             });
 

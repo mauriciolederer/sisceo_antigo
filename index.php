@@ -67,10 +67,10 @@ include 'includes/sidebar.php';
 <h5 class="mb-3 mt-4" style="color: var(--eb-green-dark); font-weight: 700; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Créditos do Ano</h5>
 <div class="row g-3 mb-4">
     <div class="col"><div class="kpi-card h-100 kpi-card-gold"><div class="kpi-content"><span class="kpi-title">Recebido (Total)</span><span class="kpi-value">R$ <span id="k_cred_receb">...</span></span><span class="kpi-sub">100%</span><span class="kpi-sub"></span></div><div class="kpi-icon"></div></div></div>
-    <div class="col"><div class="kpi-card h-100" style="border-left-color: #17a2b8;"><div class="kpi-content"><span class="kpi-title">Disponível</span><span class="kpi-value text-info">R$ <span id="k_cred_disp">...</span></span><span class="kpi-sub" id="p_cred_disp">...</span></div><div class="kpi-icon"></div></div></div>
-    <div class="col"><div class="kpi-card h-100"><div class="kpi-content"><span class="kpi-title">Empenhado</span><span class="kpi-value text-success">R$ <span id="k_cred_emp">...</span></span><span class="kpi-sub" id="p_cred_emp">...</span></div><div class="kpi-icon"></div></div></div>
-    <div class="col"><div class="kpi-card h-100" style="border-left-color: #ffc107;"><div class="kpi-content"><span class="kpi-title">A Liquidar</span><span class="kpi-value text-warning">R$ <span id="k_cred_aliq">...</span></span><span class="kpi-sub" id="p_cred_aliq">...</span></div></div></div>
-    <div class="col"><div class="kpi-card h-100" style="border-left-color: #2E4A2C;"><div class="kpi-content"><span class="kpi-title">Liquidado</span><span class="kpi-value" style="color:#2E4A2C;">R$ <span id="k_cred_liq">...</span></span><span class="kpi-sub" id="p_cred_liq">...</span></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #8B0000;"><div class="kpi-content"><span class="kpi-title">Disponível</span><span class="kpi-value" style="color:#8B0000;">R$ <span id="k_cred_disp">...</span></span><span class="kpi-sub" id="p_cred_disp">...</span></div><div class="kpi-icon"></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #2E4A2C;"><div class="kpi-content"><span class="kpi-title">Empenhado</span><span class="kpi-value" style="color:#2E4A2C;">R$ <span id="k_cred_emp">...</span></span><span class="kpi-sub" id="p_cred_emp">...</span></div><div class="kpi-icon"></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #fd7e14;"><div class="kpi-content"><span class="kpi-title">A Liquidar</span><span class="kpi-value" style="color:#fd7e14;">R$ <span id="k_cred_aliq">...</span></span><span class="kpi-sub" id="p_cred_aliq">...</span></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #8B4513;"><div class="kpi-content"><span class="kpi-title">Liquidado</span><span class="kpi-value" style="color:#8B4513;">R$ <span id="k_cred_liq">...</span></span><span class="kpi-sub" id="p_cred_liq">...</span></div></div></div>
 </div>
 <div class="row mb-5">
     <div class="col-md-6"><div class="chart-card"><div class="chart-card-header">Créditos do Ano (Disponível x Empenhado)</div><div id="pCred1" style="height: 250px;"></div></div></div>
@@ -81,9 +81,9 @@ include 'includes/sidebar.php';
 <h5 class="mb-3" style="color: var(--eb-green-dark); font-weight: 700; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Restos a Pagar Não Processados (RPNP)</h5>
 <div class="row g-3 mb-4">
     <div class="col-md-3"><div class="kpi-card h-100 kpi-card-gold"><div class="kpi-content"><span class="kpi-title">Inscrito (Total)</span><span class="kpi-value">R$ <span id="k_rpnp_insc">...</span></span><span class="kpi-sub">100%</span></div></div></div>
-    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #ffc107;"><div class="kpi-content"><span class="kpi-title">A Liquidar</span><span class="kpi-value text-warning">R$ <span id="k_rpnp_aliq">...</span></span><span class="kpi-sub" id="p_rpnp_aliq">...</span></div></div></div>
-    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #2E4A2C;"><div class="kpi-content"><span class="kpi-title">Liquidado</span><span class="kpi-value text-success">R$ <span id="k_rpnp_liq">...</span></span><span class="kpi-sub" id="p_rpnp_liq">...</span></div></div></div>
-    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #dc3545;"><div class="kpi-content"><span class="kpi-title">Cancelado</span><span class="kpi-value text-danger">R$ <span id="k_rpnp_canc">...</span></span><span class="kpi-sub" id="p_rpnp_canc">...</span></div></div></div>
+    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #8B0000;"><div class="kpi-content"><span class="kpi-title">A Liquidar</span><span class="kpi-value" style="color:#8B0000;">R$ <span id="k_rpnp_aliq">...</span></span><span class="kpi-sub" id="p_rpnp_aliq">...</span></div></div></div>
+    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #0d6efd;"><div class="kpi-content"><span class="kpi-title">Liquidado</span><span class="kpi-value text-primary">R$ <span id="k_rpnp_liq">...</span></span><span class="kpi-sub" id="p_rpnp_liq">...</span></div></div></div>
+    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #ffc107;"><div class="kpi-content"><span class="kpi-title">Cancelado</span><span class="kpi-value text-warning">R$ <span id="k_rpnp_canc">...</span></span><span class="kpi-sub" id="p_rpnp_canc">...</span></div></div></div>
 </div>
 <div class="row mb-5">
     <div class="col-md-12"><div class="chart-card"><div class="chart-card-header">RPNP (A Liquidar x Liquidado)</div><div id="pRPNP" style="height: 250px;"></div></div></div>
@@ -93,9 +93,9 @@ include 'includes/sidebar.php';
 <h5 class="mb-3" style="color: var(--eb-green-dark); font-weight: 700; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px;">Restos a Pagar Processados (RPP)</h5>
 <div class="row g-3 mb-4">
     <div class="col-md-3"><div class="kpi-card h-100 kpi-card-gold"><div class="kpi-content"><span class="kpi-title">Inscrito (Total)</span><span class="kpi-value">R$ <span id="k_rpp_insc">...</span></span><span class="kpi-sub">100%</span></div></div></div>
-    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #ffc107;"><div class="kpi-content"><span class="kpi-title">A Pagar</span><span class="kpi-value text-warning">R$ <span id="k_rpp_apag">...</span></span><span class="kpi-sub" id="p_rpp_apag">...</span></div></div></div>
-    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #2E4A2C;"><div class="kpi-content"><span class="kpi-title">Pago</span><span class="kpi-value text-success">R$ <span id="k_rpp_pago">...</span></span><span class="kpi-sub" id="p_rpp_pago">...</span></div></div></div>
-    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #dc3545;"><div class="kpi-content"><span class="kpi-title">Cancelado</span><span class="kpi-value text-danger">R$ <span id="k_rpp_canc">...</span></span><span class="kpi-sub" id="p_rpp_canc">...</span></div></div></div>
+    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #8B0000;"><div class="kpi-content"><span class="kpi-title">A Pagar</span><span class="kpi-value" style="color:#8B0000;">R$ <span id="k_rpp_apag">...</span></span><span class="kpi-sub" id="p_rpp_apag">...</span></div></div></div>
+    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #0d6efd;"><div class="kpi-content"><span class="kpi-title">Pago</span><span class="kpi-value text-primary">R$ <span id="k_rpp_pago">...</span></span><span class="kpi-sub" id="p_rpp_pago">...</span></div></div></div>
+    <div class="col-md-3"><div class="kpi-card h-100" style="border-left-color: #ffc107;"><div class="kpi-content"><span class="kpi-title">Cancelado</span><span class="kpi-value text-warning">R$ <span id="k_rpp_canc">...</span></span><span class="kpi-sub" id="p_rpp_canc">...</span></div></div></div>
 </div>
 <div class="row mb-5">
     <div class="col-md-12"><div class="chart-card"><div class="chart-card-header">RPP (A Pagar x Pago)</div><div id="pRPP" style="height: 250px;"></div></div></div>
@@ -117,10 +117,10 @@ document.addEventListener("DOMContentLoaded", function () {
     };
     
     // Objetos Globais dos Graficos
-    let chartCred1 = Highcharts.chart('pCred1', Highcharts.merge(commonPie, { title: { text: 'Créditos do Ano (Disponível x Empenhado)' }, colors: ['#17a2b8', '#3B5A38'], series: [{ data: [] }] }));
-    let chartCred2 = Highcharts.chart('pCred2', Highcharts.merge(commonPie, { title: { text: 'Créditos do Ano (A Liquidar x Liquidado)' }, colors: ['#ffc107', '#2E4A2C'], series: [{ data: [] }] }));
-    let chartRPNP  = Highcharts.chart('pRPNP', Highcharts.merge(commonPie, { title: { text: 'RPNP (A Liquidar x Liquidado)' }, colors: ['#ffc107', '#3B5A38'], series: [{ data: [] }] }));
-    let chartRPP   = Highcharts.chart('pRPP', Highcharts.merge(commonPie, { title: { text: 'RPP (A Pagar x Pago)' }, colors: ['#ffc107', '#3B5A38'], series: [{ data: [] }] }));
+    let chartCred1 = Highcharts.chart('pCred1', Highcharts.merge(commonPie, { title: { text: 'Créditos do Ano (Disponível x Empenhado)' }, colors: ['#8B0000', '#00008B'], series: [{ data: [] }] }));
+    let chartCred2 = Highcharts.chart('pCred2', Highcharts.merge(commonPie, { title: { text: 'Créditos do Ano (A Liquidar x Liquidado)' }, colors: ['#8B0000', '#00008B'], series: [{ data: [] }] }));
+    let chartRPNP  = Highcharts.chart('pRPNP', Highcharts.merge(commonPie, { title: { text: 'RPNP (A Liquidar x Liquidado)' }, colors: ['#8B0000', '#00008B'], series: [{ data: [] }] }));
+    let chartRPP   = Highcharts.chart('pRPP', Highcharts.merge(commonPie, { title: { text: 'RPP (A Pagar x Pago)' }, colors: ['#8B0000', '#00008B'], series: [{ data: [] }] }));
 
     // Iniciar Select2
     $('.filtro-dinamico').select2({ placeholder: "Selecionar...", width: '100%', allowClear: true });

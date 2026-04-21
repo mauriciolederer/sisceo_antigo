@@ -78,8 +78,10 @@ $filterCols = [
               <i class="bi bi-exclamation-triangle-fill"></i> Nenhuma Nota de Empenho com esse registro consta na base de dados.
           </div>
           
-          <div id="md_content" style="display:none;">
-              <div class="table-responsive">
+<div id="md_content" style="display:none;">
+               <div id="md_header" class="row g-2 mb-3 p-2 bg-white border rounded">
+               </div>
+               <div class="table-responsive">
                   <table class="table table-bordered table-sm m-0 bg-white text-center align-middle" style="font-size: 0.85rem;">
                       <thead class="table-secondary">
                           <tr>
@@ -120,9 +122,9 @@ document.addEventListener("DOMContentLoaded", function () {
     function renderDate(data, type) { if(data && data !== '0000-00-00' && data !== '-') { if(type === 'display' || type === 'export' || type === 'filter') { let p = data.split('-'); if(p.length===3) return p[2]+'/'+p[1]+'/'+p[0]; } } else return '-'; return data; }
 
     let dtRelatorio = $('#tblRelatorio').DataTable({
-        "data": [], "deferRender": true, "pageLength": 10, "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Todos"]],
+        "data": [], "deferRender": true, "pageLength": 5, "lengthMenu": [[5, 10, 25, 50, 100, -1], [5, 10, 25, 50, 100, "Todos"]],
         "language": { "url": "assets/plugins/datatables/pt-BR.json" },
-        "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6"p>>',
+        "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6 text-end"p>>',
         "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-excel"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }],
         "columns": [
             { "data": "nome_da_meta", "defaultContent": "-" }, { "data": "gestao", "defaultContent": "-" }, { "data": "gu", "defaultContent": "-" }, { "data": "ug", "defaultContent": "-" },
@@ -137,7 +139,7 @@ document.addEventListener("DOMContentLoaded", function () {
             },
             { "data": "cpf_cnpj_favorecido", "defaultContent": "-" }, { "data": "nome_favorecido", "defaultContent": "-" }, { "data": "nd_subitem", "defaultContent": "-" },
             { "data": "po_acao", "defaultContent": "-" }, { "data": "po_codigo", "defaultContent": "-" }, { "data": "pi", "defaultContent": "-" },
-            { "data": "classe_secao", "defaultContent": "-" }, { "data": "grupo", "defaultContent": "-" }, { "data": "saldo_a_liquidar", "render": renderMoney }
+            { "data": "classe_secao", "defaultContent": "-" }, { "data": "grupo", "defaultContent": "-" }, { "data": "saldo_a_liquidar", "render": renderMoney, "class": "moeda" }
         ]
     });
 
@@ -223,7 +225,23 @@ document.addEventListener("DOMContentLoaded", function () {
             url: 'api_ne.php', type: 'POST', contentType: 'application/json', data: JSON.stringify({ nr_ne: valNe }),
             success: function(res) {
                 $('#md_loading').hide();
-                if(res.data.length > 0) {
+                if(res.error) { $('#md_error').text(res.error).show(); $('#md_total_ne').text('R$ 0,00'); return; }
+                if(res.data && res.data.length > 0) {
+                    let h = res.header || {};
+                    let htmlH = '<div class="col-12 mb-3"><div class="text-muted text-uppercase small fw-bold mb-1">DESCRIÇÃO DA NE</div><div class="fw-bold">'+(h.descricao_da_ne||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">UG</div><div class="fw-bold">'+(h.ug||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">CODUG</div><div class="fw-bold">'+(h.codug||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">DATA DA NE</div><div class="fw-bold">'+(h.data_da_ne ? h.data_da_ne.split('-').reverse().join('/') : '-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">CPF/CNPJ</div><div class="fw-bold">'+(h.cpf_cnpj_favorecido||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">FAVORECIDO</div><div class="fw-bold">'+(h.nome_favorecido||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">ND</div><div class="fw-bold">'+(h.nd||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">AÇÃO</div><div class="fw-bold">'+(h.acao||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">PO</div><div class="fw-bold">'+(h.po_codigo||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">PI</div><div class="fw-bold">'+(h.pi||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">CLASSE/SEÇÃO</div><div class="fw-bold">'+(h.classe_secao||'-')+'</div></div>';
+                    htmlH += '<div class="col-md-3 col-6"><div class="text-muted small">GRUPO</div><div class="fw-bold">'+(h.grupo||'-')+'</div></div>';
+                    $('#md_header').html(htmlH);
+                    
                     let html = '';
                     res.data.forEach(item => {
                         let situacaoColor = item.item_anulado && item.item_anulado.toUpperCase() === 'SIM' ? 'text-danger fw-bold' : 'text-success';

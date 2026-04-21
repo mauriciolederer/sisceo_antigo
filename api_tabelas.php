@@ -1,6 +1,9 @@
 <?php
 require_once 'config/database.php';
 header('Content-Type: application/json; charset=utf-8');
+error_reporting(E_ALL);
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
 
 $req = json_decode(file_get_contents('php://input'), true);
 if (!$req && !empty($_POST)) $req = $_POST;
@@ -81,6 +84,13 @@ $stmt->execute($params);
 
 $data = [];
 while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+    // Log debug
+    static $debugCount = 0;
+    $debugCount++;
+    if ($table === 'tb_nc' && $debugCount <= 3) {
+        error_log("API tb_nc row $debugCount: nome_da_meta='" . ($row['nome_da_meta'] ?? 'NULL') . "'");
+    }
+    
     // Casting monetário universal para o DataTables Order e Export funcionar
     foreach($row as $colName => $colValue) {
         

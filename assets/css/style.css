@@ -173,11 +173,50 @@ body {
 .table {
     font-size: 0.75rem !important;
 }
+.table thead th,
+.table tbody td {
+    text-align: center;
+    vertical-align: middle;
+}
 .table thead th {
     font-size: 0.7rem;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
+/* Tabelas e Filtros Elegantes */
+.table {
+    font-size: 0.75rem !important;
+}
+.table thead th,
+.table tbody td {
+    text-align: center;
+    vertical-align: middle;
+}
+.table thead th {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+table.dataTable th.moeda,
+table.dataTable td.moeda,
+table.dataTable th.text-end,
+table.dataTable td.text-end,
+table.dataTable th[class*="valor"],
+table.dataTable td[class*="valor"],
+table.dataTable th[class*="saldo"],
+table.dataTable td[class*="saldo"],
+table.dataTable th[class*="total"],
+table.dataTable td[class*="total"] {
+    text-align: right !important;
+    white-space: nowrap !important;
+}
+table.dataTable th.moeda::before,
+table.dataTable td.moeda::before,
+table.dataTable th.text-end::before,
+table.dataTable td.text-end::before {
+    content: none !important;
+}
+.select2-container--default .select2-selection--single,
 .select2-container--default .select2-selection--single, 
 .select2-container--default .select2-selection--multiple {
     font-size: 0.75rem !important;
@@ -201,4 +240,12 @@ body {
     #sidebar .sidebar-header h3 span, #sidebar ul li a span {
         display: none;
     }
+}
+
+/* DataTables Paginação */
+div.dt-container div.dt-paging {
+    text-align: right !important;
+}
+div.dt-container div.dt-paging ul.pagination {
+    justify-content: flex-end;
 }

@@ -40,10 +40,10 @@ $filterCols = [
 <!-- Blocos de KPI Reutilizados do Dashboard -->
 <div class="row g-3 mb-4">
     <div class="col"><div class="kpi-card h-100 kpi-card-gold"><div class="kpi-content"><span class="kpi-title">Recebido (Total)</span><span class="kpi-value">R$ <span id="k_cred_receb">...</span></span><span class="kpi-sub">100%</span><span class="kpi-sub"></span></div><div class="kpi-icon"></div></div></div>
-    <div class="col"><div class="kpi-card h-100" style="border-left-color: #17a2b8;"><div class="kpi-content"><span class="kpi-title">Disponível</span><span class="kpi-value text-info">R$ <span id="k_cred_disp">...</span></span><span class="kpi-sub" id="p_cred_disp">...</span></div><div class="kpi-icon"></div></div></div>
-    <div class="col"><div class="kpi-card h-100"><div class="kpi-content"><span class="kpi-title">Empenhado</span><span class="kpi-value text-success">R$ <span id="k_cred_emp">...</span></span><span class="kpi-sub" id="p_cred_emp">...</span></div><div class="kpi-icon"></div></div></div>
-    <div class="col"><div class="kpi-card h-100" style="border-left-color: #ffc107;"><div class="kpi-content"><span class="kpi-title">A Liquidar</span><span class="kpi-value text-warning">R$ <span id="k_cred_aliq">...</span></span><span class="kpi-sub" id="p_cred_aliq">...</span></div></div></div>
-    <div class="col"><div class="kpi-card h-100" style="border-left-color: #2E4A2C;"><div class="kpi-content"><span class="kpi-title">Liquidado</span><span class="kpi-value" style="color:#2E4A2C;">R$ <span id="k_cred_liq">...</span></span><span class="kpi-sub" id="p_cred_liq">...</span></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #8B0000;"><div class="kpi-content"><span class="kpi-title">Disponível</span><span class="kpi-value" style="color:#8B0000;">R$ <span id="k_cred_disp">...</span></span><span class="kpi-sub" id="p_cred_disp">...</span></div><div class="kpi-icon"></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #2E4A2C;"><div class="kpi-content"><span class="kpi-title">Empenhado</span><span class="kpi-value" style="color:#2E4A2C;">R$ <span id="k_cred_emp">...</span></span><span class="kpi-sub" id="p_cred_emp">...</span></div><div class="kpi-icon"></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #fd7e14;"><div class="kpi-content"><span class="kpi-title">A Liquidar</span><span class="kpi-value" style="color:#fd7e14;">R$ <span id="k_cred_aliq">...</span></span><span class="kpi-sub" id="p_cred_aliq">...</span></div></div></div>
+    <div class="col"><div class="kpi-card h-100" style="border-left-color: #8B4513;"><div class="kpi-content"><span class="kpi-title">Liquidado</span><span class="kpi-value" style="color:#8B4513;">R$ <span id="k_cred_liq">...</span></span><span class="kpi-sub" id="p_cred_liq">...</span></div></div></div>
 </div>
 
 <div class="card border-0 shadow-sm" style="border-radius: 8px;">
@@ -72,16 +72,16 @@ document.addEventListener("DOMContentLoaded", function () {
     let blockApi = false;
     
     let dtRelatorio = $('#tblRelatorio').DataTable({
-        "data": [], "deferRender": true, "pageLength": 10, "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Todos"]],
+        "data": [], "deferRender": true, "pageLength": 5, "lengthMenu": [[5, 10, 25, 50, 100, -1], [5, 10, 25, 50, 100, "Todos"]],
         "language": { "url": "assets/plugins/datatables/pt-BR.json" },
-        "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6"p>>',
+        "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6 text-end"p>>',
         "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-excel"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }],
         "columns": [
             { "data": "nome_da_meta", "defaultContent": "-" }, { "data": "gestao", "defaultContent": "-" }, { "data": "gestor_da_acao", "defaultContent": "-" }, { "data": "gu", "defaultContent": "-" }, { "data": "om", "defaultContent": "-" },
             { "data": "ug", "defaultContent": "-" }, { "data": "po_acao", "defaultContent": "-" }, { "data": "po_codigo", "defaultContent": "-" }, { "data": "pi", "defaultContent": "-" },
             { "data": "classe_secao", "defaultContent": "-" }, { "data": "grupo", "defaultContent": "-" },
-            { "data": "disponivel", "render": renderMoney }, { "data": "empenhado", "render": renderMoney }, { "data": "a_liquidar", "render": renderMoney },
-            { "data": "liquidado", "render": renderMoney }, { "data": "total", "render": renderMoney }
+            { "data": "disponivel", "render": renderMoney, "class": "moeda" }, { "data": "empenhado", "render": renderMoney, "class": "moeda" }, { "data": "a_liquidar", "render": renderMoney, "class": "moeda" },
+            { "data": "liquidado", "render": renderMoney, "class": "moeda" }, { "data": "total", "render": renderMoney, "class": "moeda" }
         ]
     });
     

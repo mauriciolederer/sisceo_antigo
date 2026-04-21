@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="m-0 font-weight-bold" style="color: var(--eb-green-dark); font-weight: 700;">
-        <i class="bi bi-person-badge-fill me-2"></i> Meu Perfil Militar
+        <i class="bi bi-person-badge-fill me-2"></i> Meu Perfil
     </h4>
 </div>
 
@@ -47,8 +47,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="card-body p-4 text-center">
                 <i class="bi bi-person-circle fs-1 text-success mb-3"></i>
                 <h5 class="fw-bold m-0"><?php echo htmlspecialchars($_SESSION['nome']); ?></h5>
+                
+                <?php 
+                // Perfis
+                $perfis = $_SESSION['perfis'] ?? [];
+                $perfis = is_array($perfis) ? $perfis : [];
+                
+                if (empty($perfis) && !empty($_SESSION['perfil'])) {
+                    $perfis = [$_SESSION['perfil']];
+                }
+                
+                if (!empty($perfis)): 
+                ?>
+                <div class="mt-2">
+                    <?php foreach ($perfis as $p): ?>
+                        <?php 
+                        $badgeClass = 'bg-secondary';
+                        if (stripos($p, 'Admin') !== false) $badgeClass = 'bg-danger';
+                        elseif (stripos($p, 'Cmt') !== false) $badgeClass = 'bg-primary';
+                        elseif (stripos($p, 'Ord') !== false) $badgeClass = 'bg-warning text-dark';
+                        elseif (stripos($p, 'Sec') !== false) $badgeClass = 'bg-info text-dark';
+                        elseif (stripos($p, 'Gestor') !== false) $badgeClass = 'bg-success';
+                        ?>
+                        <span class="badge <?php echo $badgeClass; ?> me-1"><?php echo htmlspecialchars($p); ?></span>
+                    <?php endforeach; ?>
+                </div>
+                <?php else: ?>
                 <p class="badge bg-secondary mb-3"><?php echo htmlspecialchars($_SESSION['perfil']); ?></p>
-                <div class="text-muted small"><strong>Vínculo:</strong> <?php echo htmlspecialchars($_SESSION['vinculo'] ?? 'Acesso Irrestrito'); ?></div>
+                <?php endif; ?>
+                
+                <?php 
+                // Vínculos
+                $vinculos = $_SESSION['vinculos'] ?? [];
+                $vinculos = is_array($vinculos) ? $vinculos : [];
+                
+                if (empty($vinculos) && !empty($_SESSION['vinculo'])) {
+                    $vinculos = [$_SESSION['vinculo']];
+                }
+                
+                if (!empty($vinculos)): 
+                    // Determinar label baseado no perfil
+                    $labelVinculos = 'Vínculos';
+                    if (!empty($perfis)) {
+                        if (in_array('Gestor Escalão', $perfis)) $labelVinculos = 'Escalões';
+                        elseif (in_array('Gestor Seção', $perfis)) $labelVinculos = 'Classes/Seções';
+                        elseif (in_array('Gestor OM', $perfis)) $labelVinculos = 'Organizações Militares';
+                        elseif (in_array('Gestor GU', $perfis)) $labelVinculos = 'Grandes Unidades';
+                    }
+                ?>
+                <div class="mt-2">
+                    <div class="text-muted small mb-1"><strong><?php echo $labelVinculos; ?>:</strong></div>
+                    <?php foreach ($vinculos as $v): ?>
+                        <span class="badge bg-outline-primary border text-primary me-1"><?php echo htmlspecialchars($v); ?></span>
+                    <?php endforeach; ?>
+                </div>
+                <?php else: ?>
+                <div class="text-muted small mt-2"><strong>Vínculo:</strong> <?php echo htmlspecialchars($_SESSION['vinculo'] ?? 'Acesso Irrestrito'); ?></div>
+                <?php endif; ?>
+                
             </div>
         </div>
     </div>

@@ -55,7 +55,7 @@
                     </div>
                 </li>
                 <?php endif; ?>
-                <li class="<?= ($activePage == 'upload.php') ? 'active':''; ?>">
+                <li class="<?= ($activePage == 'upload.php') ? 'active':''; ?>" style="margin-top: 0.5rem;">
                     <a href="upload.php" class="text-warning"><i class="bi bi-cloud-arrow-up-fill"></i> <span>Carregar dados</span></a>
                 </li>
                 <li class="<?= ($activePage == 'admin.php') ? 'active':''; ?>">

@@ -127,11 +127,11 @@ document.addEventListener("DOMContentLoaded", function () {
         "data": [],
         "deferRender": true,
         "pageLength": 10,
-        "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "Todos"]],
+        "lengthMenu": [[5, 10, 25, 50, 100, -1], [5, 10, 25, 50, 100, "Todos"]], "pageLength": 5,
         "language": {
             "url": "assets/plugins/datatables/pt-BR.json"
         },
-        "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6"p>>',
+        "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6 text-end"p>>',
         "buttons": [
             {
                 extend: 'excelHtml5',
@@ -181,6 +181,7 @@ document.addEventListener("DOMContentLoaded", function () {
             { 
                 "data": "valor",
                 "defaultContent": "0",
+                "class": "moeda",
                 "render": function(data, type, row) {
                     if (type === 'display') {
                         return 'R$ ' + parseFloat(data).toLocaleString('pt-BR', {minimumFractionDigits: 2});
@@ -248,7 +249,11 @@ document.addEventListener("DOMContentLoaded", function () {
         $.ajax({
             url: 'api_tabelas.php', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload),
             success: function(resp) {
-                mapDataCache = resp.data; // cache local para o Modal
+                console.log('Keys in first row:', Object.keys(resp.data[0] || {}));
+                console.log('nome_da_meta:', resp.data[0]?.nome_da_meta);
+                console.log('qtd com nome_da_meta:', resp.data.filter(r => r.nome_da_meta).length);
+                console.log('qtd sem nome_da_meta:', resp.data.filter(r => !r.nome_da_meta).length);
+                mapDataCache = resp.data;
                 dtNC.clear();
                 dtNC.rows.add(resp.data);
                 dtNC.draw();
