@@ -6,7 +6,7 @@ include 'includes/sidebar.php';
 $filterCols = [
     'meta' => 'Meta', 'gestao' => 'Gestão', 'gu' => 'GU', 'om' => 'OM', 'ug' => 'UG',
     'acao' => 'Ação', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'Gestor da Ação',
-    'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo'
+    'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo', 'nd' => 'ND'
 ];
 
 $groupOptions = [
@@ -278,39 +278,51 @@ document.addEventListener("DOMContentLoaded", function () {
             let tableData = tableResp[0];
 
             if(chartData.error || tableData.error) { alert("Erro no backend: " + (chartData.error || tableData.error)); return; }
-            if(dtRelatorio) { dtRelatorio.destroy(); $('#tblHeader').empty(); $('#tblFooter').empty(); }
 
-            // Construir Header
-            let headerHtml = '';
-            tableData.identColumns.forEach(ic => { headerHtml += '<th>'+ic.label+'</th>'; });
-            tableData.columns.forEach(c => { headerHtml += '<th>'+c.label+'</th>'; });
-            $('#tblHeader').html(headerHtml);
+            try {
+                if($.fn.dataTable.isDataTable('#tblRelatorio')) {
+                    $('#tblRelatorio').DataTable().destroy();
+                } else if(dtRelatorio) {
+                    try { dtRelatorio.destroy(); } catch(e) {}
+                }
+                dtRelatorio = null;
+                $('#tblHeader').empty();
+                $('#tblFooter').empty();
 
-            // Configurar Datatable
-            let columnsArr = [];
-            tableData.identColumns.forEach(ic => { columnsArr.push({ data: ic.key }); });
-            tableData.columns.forEach(c => {
-                columnsArr.push({
-                    data: c.key,
-                    render: (v, type) => renderMoney(v, type)
+                // Construir Header
+                let headerHtml = '';
+                tableData.identColumns.forEach(ic => { headerHtml += '<th>'+ic.label+'</th>'; });
+                tableData.columns.forEach(c => { headerHtml += '<th>'+c.label+'</th>'; });
+                $('#tblHeader').html(headerHtml);
+
+                // Configurar Datatable
+                let columnsArr = [];
+                tableData.identColumns.forEach(ic => { columnsArr.push({ data: ic.key }); });
+                tableData.columns.forEach(c => {
+                    columnsArr.push({
+                        data: c.key,
+                        render: (v, type) => renderMoney(v, type)
+                    });
                 });
-            });
 
-            dtRelatorio = $('#tblRelatorio').DataTable({
-                "data": tableData.data,
-                "columns": columnsArr,
-                "language": { "url": "assets/plugins/datatables/pt-BR.json" },
-                "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6 text-end"p>>',
-                "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-spreadsheet"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }]
-            });
+                dtRelatorio = $('#tblRelatorio').DataTable({
+                    "data": tableData.data,
+                    "columns": columnsArr,
+                    "language": { "url": "assets/plugins/datatables/pt-BR.json" },
+                    "dom": '<"row mb-3"<"col-md-6"l><"col-md-6 d-flex justify-content-end"fB>>rt<"row mt-3"<"col-md-6"i><"col-md-6 text-end"p>>',
+                    "buttons": [{ extend: 'excelHtml5', text: '<i class="bi bi-file-earmark-spreadsheet"></i> Exportar XLSX', className: 'btn btn-success btn-sm ms-2', exportOptions: { orthogonal: 'export', format: { body: function(d,r,c,n) { if(typeof d==='number') return d; if(typeof d==='string' && d.trim()!==''){ if(d.match(/^\d{2}\/\d{2}\/\d{4}$/)) return d; if(d.indexOf('R$')===-1) return '\u200C'+d; } return d; } } } }]
+                });
 
-            // Footer Totais
-            let footerHtml = '';
-            for(let i=0; i<tableData.identColumns.length; i++) {
-                footerHtml += '<td>'+(i===0 ? 'TOTAIS' : '')+'</td>';
+                // Footer Totais
+                let footerHtml = '';
+                for(let i=0; i<tableData.identColumns.length; i++) {
+                    footerHtml += '<td>'+(i===0 ? 'TOTAIS' : '')+'</td>';
+                }
+                tableData.columns.forEach(c => { footerHtml += '<td class="text-end">'+renderMoney(tableData.totals[c.key], 'display')+'</td>'; });
+                $('#tblFooter').html(footerHtml);
+            } catch(e) {
+                console.error('Erro ao montar tabela:', e);
             }
-            tableData.columns.forEach(c => { footerHtml += '<td class="text-end">'+renderMoney(tableData.totals[c.key], 'display')+'</td>'; });
-            $('#tblFooter').html(footerHtml);
 
             // Renderizar Gráfico com dados SEM extraCols
             renderChart(chartData);

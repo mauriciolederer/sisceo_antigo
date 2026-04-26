@@ -6,7 +6,7 @@ include 'includes/sidebar.php';
 $filterCols = [
     'meta' => 'Meta', 'gestao' => 'Gestão', 'gu' => 'GU', 'om' => 'OM', 'ug' => 'UG',
     'acao' => 'Ação', 'po' => 'Plano Orçamentário', 'pi' => 'Plano Interno', 'gestor_da_acao' => 'Gestor da Ação',
-    'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo'
+    'classe_secao' => 'Classe/Seção', 'grupo' => 'Grupo', 'nd' => 'ND'
 ];
 ?>
 
@@ -52,7 +52,7 @@ $filterCols = [
                 <thead class="table-light text-center" style="color: var(--eb-green-dark);">
                     <tr>
                         <th>META</th><th>GESTÃO</th><th>GESTOR DA AÇÃO</th><th>GU</th><th>OM</th><th>UG</th><th>AÇÃO</th><th>PO</th>
-                        <th>PI</th><th>CLASSE/SEÇÃO</th><th>GRUPO</th>
+                        <th>PI</th><th>CLASSE/SEÇÃO</th><th>GRUPO</th><th>ND</th>
                         <th>A LIQUIDAR</th><th>LIQUIDADO</th><th>CANCELADO</th><th>TOTAL</th>
                     </tr>
                 </thead>
@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", function () {
         "columns": [
             { "data": "nome_da_meta", "defaultContent": "-" }, { "data": "gestao", "defaultContent": "-" }, { "data": "gestor_da_acao", "defaultContent": "-" }, { "data": "gu", "defaultContent": "-" }, { "data": "om", "defaultContent": "-" },
             { "data": "ug", "defaultContent": "-" }, { "data": "po_acao", "defaultContent": "-" }, { "data": "po_codigo", "defaultContent": "-" }, { "data": "pi", "defaultContent": "-" },
-            { "data": "classe_secao", "defaultContent": "-" }, { "data": "grupo", "defaultContent": "-" },
+            { "data": "classe_secao", "defaultContent": "-" }, { "data": "grupo", "defaultContent": "-" }, { "data": "nd", "defaultContent": "-" },
             { "data": "a_liquidar", "render": renderMoney, "class": "moeda" }, { "data": "liquidado", "render": renderMoney, "class": "moeda" }, { "data": "cancelado", "render": renderMoney, "class": "moeda" },
             { "data": "total", "render": renderMoney, "class": "moeda" }
         ]
