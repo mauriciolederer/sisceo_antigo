@@ -32,41 +32,35 @@ try {
             }
             $id_perfis = array_filter(array_map('intval', $id_perfis_raw));
 
-            // Suporte a múltiplos vínculos
-            $vinculos_raw = $_POST['vinculos'] ?? [];
-            if (!is_array($vinculos_raw)) {
-                $vinculos_raw = !empty($vinculos_raw) ? [$vinculos_raw] : [];
-            }
-            $vinculos = array_filter(array_map('trim', $vinculos_raw));
-            $om       = trim($_POST['om'] ?? '');
+            $vinculos_por_perfil = json_decode($_POST['vinculos_por_perfil'] ?? '{}', true) ?? [];
+            $om = trim($_POST['om'] ?? '');
 
             if (!empty($id_perfis)) {
-                // Escolher o primeiro perfil como principal para compatibilidade
                 $id_perfil_principal = reset($id_perfis);
-                // Atualizar perfil principal, OM e status
                 $stmt = $pdo->prepare("UPDATE tb_usuarios SET id_perfil = ?, om = ?, status = 'Aprovado' WHERE id = ?");
                 $stmt->execute([$id_perfil_principal, $om ?: null, $id]);
 
-                // Substituir perfis na tabela many-to-many
                 $pdo->prepare("DELETE FROM tb_usuario_perfis WHERE id_usuario = ?")->execute([$id]);
                 $stmt_p = $pdo->prepare("INSERT INTO tb_usuario_perfis (id_usuario, id_perfil) VALUES (?, ?)");
                 foreach ($id_perfis as $id_p) {
                     $stmt_p->execute([$id, $id_p]);
                 }
 
-                // Substituir vínculos na tabela many-to-many
                 $pdo->prepare("DELETE FROM tb_usuario_vinculos WHERE id_usuario = ?")->execute([$id]);
-                if (!empty($vinculos)) {
-                    $stmt_v = $pdo->prepare("INSERT INTO tb_usuario_vinculos (id_usuario, vinculo) VALUES (?, ?)");
-                    foreach ($vinculos as $v) {
-                        $stmt_v->execute([$id, $v]);
+                $primeiro_vinculo = null;
+                $stmt_v = $pdo->prepare("INSERT INTO tb_usuario_vinculos (id_usuario, id_perfil, vinculo) VALUES (?, ?, ?)");
+                foreach ($vinculos_por_perfil as $id_p => $pvinculos) {
+                    $id_p = intval($id_p);
+                    foreach ($pvinculos as $v) {
+                        $v = trim($v);
+                        if ($v) {
+                            $stmt_v->execute([$id, $id_p, $v]);
+                            if ($primeiro_vinculo === null) $primeiro_vinculo = $v;
+                        }
                     }
-                    // Atualizar coluna legada com o primeiro vínculo
-                    $stmt_leg = $pdo->prepare("UPDATE tb_usuarios SET vinculo = ? WHERE id = ?");
-                    $stmt_leg->execute([reset($vinculos), $id]);
-                } else {
-                    $pdo->prepare("UPDATE tb_usuarios SET vinculo = NULL WHERE id = ?")->execute([$id]);
                 }
+                $stmt_leg = $pdo->prepare("UPDATE tb_usuarios SET vinculo = ? WHERE id = ?");
+                $stmt_leg->execute([$primeiro_vinculo, $id]);
             } else {
                 echo json_encode(['success' => false, 'error' => 'Selecione pelo menos um perfil.']);
                 exit;
@@ -83,16 +77,10 @@ try {
             }
             $id_perfis = array_filter(array_map('intval', $id_perfis_raw));
 
-            // Suporte a múltiplos vínculos
-            $vinculos_raw = $_POST['vinculos'] ?? [];
-            if (!is_array($vinculos_raw)) {
-                $vinculos_raw = !empty($vinculos_raw) ? [$vinculos_raw] : [];
-            }
-            $vinculos = array_filter(array_map('trim', $vinculos_raw));
-            $om       = trim($_POST['om'] ?? '');
+            $vinculos_por_perfil = json_decode($_POST['vinculos_por_perfil'] ?? '{}', true) ?? [];
+            $om = trim($_POST['om'] ?? '');
 
             if ($nome && $login && $senha && !empty($id_perfis)) {
-                // Verificar se login já existe
                 $stmt_check = $pdo->prepare("SELECT id FROM tb_usuarios WHERE login = ?");
                 $stmt_check->execute([$login]);
                 if ($stmt_check->fetch()) {
@@ -101,26 +89,31 @@ try {
                 }
 
                 $hash = password_hash($senha, PASSWORD_DEFAULT);
-                // Escolher o primeiro perfil como principal
                 $id_perfil_principal = reset($id_perfis);
-                $primeiro_vinculo = !empty($vinculos) ? reset($vinculos) : null;
-                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, om, vinculo, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'Aprovado', NOW())");
-                $stmt->execute([$nome, $login, $hash, $id_perfil_principal, $om ?: null, $primeiro_vinculo]);
+                $stmt = $pdo->prepare("INSERT INTO tb_usuarios (nome, login, senha, id_perfil, om, vinculo, status, created_at) VALUES (?, ?, ?, ?, ?, NULL, 'Aprovado', NOW())");
+                $stmt->execute([$nome, $login, $hash, $id_perfil_principal, $om ?: null]);
 
                 $new_id = $pdo->lastInsertId();
 
-                // Inserir perfis múltiplos
                 $stmt_p = $pdo->prepare("INSERT INTO tb_usuario_perfis (id_usuario, id_perfil) VALUES (?, ?)");
                 foreach ($id_perfis as $id_p) {
                     $stmt_p->execute([$new_id, $id_p]);
                 }
 
-                // Inserir vínculos múltiplos
-                if (!empty($vinculos)) {
-                    $stmt_v = $pdo->prepare("INSERT INTO tb_usuario_vinculos (id_usuario, vinculo) VALUES (?, ?)");
-                    foreach ($vinculos as $v) {
-                        $stmt_v->execute([$new_id, $v]);
+                $primeiro_vinculo = null;
+                $stmt_v = $pdo->prepare("INSERT INTO tb_usuario_vinculos (id_usuario, id_perfil, vinculo) VALUES (?, ?, ?)");
+                foreach ($vinculos_por_perfil as $id_p => $pvinculos) {
+                    $id_p = intval($id_p);
+                    foreach ($pvinculos as $v) {
+                        $v = trim($v);
+                        if ($v) {
+                            $stmt_v->execute([$new_id, $id_p, $v]);
+                            if ($primeiro_vinculo === null) $primeiro_vinculo = $v;
+                        }
                     }
+                }
+                if ($primeiro_vinculo) {
+                    $pdo->prepare("UPDATE tb_usuarios SET vinculo = ? WHERE id = ?")->execute([$primeiro_vinculo, $new_id]);
                 }
             } else {
                 echo json_encode(['success' => false, 'error' => 'Preencha todos os campos obrigatórios.']);

@@ -39,11 +39,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id_perfis_raw = !empty($id_perfis_raw) ? [$id_perfis_raw] : [];
     }
     $id_perfis = array_filter(array_map('intval', $id_perfis_raw));
-    $vinculos_raw = $_POST['acessos'] ?? [];
-    if (!is_array($vinculos_raw)) {
-        $vinculos_raw = !empty($vinculos_raw) ? [$vinculos_raw] : [];
+    $vinculos_por_perfil_raw = $_POST['acessos'] ?? [];
+    if (!is_array($vinculos_por_perfil_raw)) $vinculos_por_perfil_raw = [];
+    // acessos[id_perfil][] = vinculo
+    $vinculos_por_perfil = [];
+    foreach ($vinculos_por_perfil_raw as $id_p => $vs) {
+        $id_p = intval($id_p);
+        if ($id_p && is_array($vs)) {
+            $vinculos_por_perfil[$id_p] = array_filter(array_map('trim', $vs));
+        }
     }
-    $vinculos = array_filter(array_map('trim', $vinculos_raw));
+    // Flatten para compatibilidade legada
+    $vinculos = array_merge(...array_values($vinculos_por_perfil) ?: [[]]);
 
     // Se nenhum perfil selecionado, definir padrão
     if (empty($id_perfis)) {
@@ -73,11 +80,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 foreach ($id_perfis as $id_p) {
                     $stmt_p->execute([$new_id, $id_p]);
                 }
-                // Inserir vínculos múltiplos
-                if (!empty($vinculos)) {
-                    $stmt_v = $pdo->prepare("INSERT INTO tb_usuario_vinculos (id_usuario, vinculo) VALUES (?, ?)");
-                    foreach ($vinculos as $v) {
-                        $stmt_v->execute([$new_id, $v]);
+                // Inserir vínculos por perfil
+                if (!empty($vinculos_por_perfil)) {
+                    $stmt_v = $pdo->prepare("INSERT INTO tb_usuario_vinculos (id_usuario, id_perfil, vinculo) VALUES (?, ?, ?)");
+                    foreach ($vinculos_por_perfil as $id_p => $pvinculos) {
+                        foreach ($pvinculos as $v) {
+                            if ($v) $stmt_v->execute([$new_id, $id_p, $v]);
+                        }
                     }
                 }
                 $sucesso = "Solicitação enviada à 5ª Região Militar! Aguarde ativação pelo Administrador do SisCEO para acessar.";
@@ -320,6 +329,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 const msg    = group.find('.acesso-total-msg');
 
                 select.on('change', function() {
+                    const perfilId = this.value;
                     const opt = this.options[this.selectedIndex];
                     const nome = $(opt).data('nome') || '';
                     const key = profileToKey[nome];
@@ -333,7 +343,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             items.forEach((item, i) => {
                                 list.append(`
                                     <div class="form-check mb-1">
-                                        <input class="form-check-input group-vinc-cbx" type="checkbox" name="acessos[]" value="${item}" id="cbx_${groupUid}_${i}">
+                                        <input class="form-check-input group-vinc-cbx" type="checkbox" name="acessos[${perfilId}][]" value="${item}" id="cbx_${groupUid}_${i}">
                                         <label class="form-check-label small" for="cbx_${groupUid}_${i}">${item}</label>
                                     </div>
                                 `);

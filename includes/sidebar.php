@@ -79,9 +79,11 @@
                     <div class="ms-2 d-none d-lg-block d-flex justify-content-between align-items-center">
                         <span class="text-uppercase fw-bold" style="color: var(--eb-green-dark); font-size: 0.85rem; letter-spacing: 0.5px;">Sistema de Controle da Execução Orçamentária</span>
                         <span class="text-muted" style="font-size: 0.75rem; font-weight: 500;">
-                            <i class="bi bi-person-badge me-1"></i><?php echo htmlspecialchars($_SESSION['perfil'] ?? ''); ?>
-                            <?php if (!empty($_SESSION['vinculo'])): ?>
-                                - <?php echo htmlspecialchars($_SESSION['vinculo']); ?>
+                            <i class="bi bi-person-badge me-1"></i><?php echo e($_SESSION['perfil_ativo'] ?? $_SESSION['perfil'] ?? ''); ?>
+                            <?php
+                            $v_ativo = $_SESSION['vinculos_ativos'][0] ?? $_SESSION['vinculo'] ?? '';
+                            if ($v_ativo): ?>
+                                - <?php echo e($v_ativo); ?>
                             <?php endif; ?>
                         </span>
                     </div>
@@ -93,14 +95,25 @@
                         <div class="dropdown">
                             <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--eb-green-dark); font-weight: bold;">
                                 <i class="bi bi-person-circle fs-5 me-1" style="color: var(--eb-green);"></i>
-                                <?php echo htmlspecialchars($_SESSION['nome'] ?? 'Militar'); ?>
+                                <?php echo e($_SESSION['nome'] ?? 'Militar'); ?>
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                <li><a class="dropdown-item fw-bold text-muted" href="#"><?php echo htmlspecialchars($_SESSION['perfil'] ?? ''); ?></a></li>
+                                <li>
+                                    <span class="dropdown-item fw-bold text-muted pe-none">
+                                        <?php echo e($_SESSION['perfil_ativo'] ?? $_SESSION['perfil'] ?? ''); ?>
+                                    </span>
+                                </li>
+                                <?php if (!empty($_SESSION['perfis_data']) && count($_SESSION['perfis_data']) > 1): ?>
+                                <li>
+                                    <a class="dropdown-item text-primary" href="selecionar_perfil.php?switch=1">
+                                        <i class="bi bi-arrow-left-right me-1"></i> Trocar Perfil
+                                    </a>
+                                </li>
+                                <?php endif; ?>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="perfil.php"><i class="bi bi-person-badge"></i> Meu Perfil</a></li>
+                                <li><a class="dropdown-item" href="perfil.php"><i class="bi bi-person-badge me-1"></i> Meu Perfil</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item text-danger fw-bold" href="logout.php"><i class="bi bi-power"></i> Desconectar</a></li>
+                                <li><a class="dropdown-item text-danger fw-bold" href="logout.php"><i class="bi bi-power me-1"></i> Desconectar</a></li>
                             </ul>
                         </div>
                     </div>

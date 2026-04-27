@@ -85,8 +85,7 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
                         <tr>
                             <th>Militares</th>
                             <th>Login</th>
-                            <th>Perfil / Papel</th>
-                            <th>Vínculos</th>
+                            <th>Perfil / Vínculos</th>
                             <th>OM</th>
                             <th>Situação</th>
                             <th class="text-end">Ações</th>
@@ -98,9 +97,10 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
                              $stmt_v = $pdo->prepare("SELECT vinculo FROM tb_usuario_vinculos WHERE id_usuario = ? ORDER BY vinculo ASC");
                              $stmt_v->execute([$u['id']]);
                              $user_vinculos = $stmt_v->fetchAll(PDO::FETCH_COLUMN);
-                             $stmt_p = $pdo->prepare("SELECT id_perfil FROM tb_usuario_perfis WHERE id_usuario = ? ORDER BY id_perfil ASC");
+                             $stmt_p = $pdo->prepare("SELECT up.id_perfil, p.nome FROM tb_usuario_perfis up JOIN tb_perfis p ON p.id = up.id_perfil WHERE up.id_usuario = ? ORDER BY up.id_perfil ASC");
                              $stmt_p->execute([$u['id']]);
-                             $user_perfis = $stmt_p->fetchAll(PDO::FETCH_COLUMN);
+                             $user_perfis_rows = $stmt_p->fetchAll();
+                             $user_perfis = array_column($user_perfis_rows, 'id_perfil');
                          ?>
                         <tr>
                             <td>
@@ -108,16 +108,22 @@ $max_exec_time    = ini_get('max_execution_time') . 's';
                                 <small class="text-muted">Cadastrado em: <?php echo date('d/m/Y', strtotime($u['created_at'])); ?></small>
                             </td>
                             <td><?php echo e($u['login']); ?></td>
-                            <td><span class="badge bg-secondary"><?php echo e($u['perfil_nome']); ?></span></td>
-                             <td style="max-width:200px;">
-                                 <?php if(empty($user_vinculos)): ?>
-                                     <span class="text-muted small">-</span>
-                                 <?php else: ?>
-                                     <?php foreach($user_vinculos as $vk): ?>
-                                         <span class="badge bg-light text-dark border me-1 mb-1" style="font-size:0.72rem;"><?php echo e($vk); ?></span>
-                                     <?php endforeach; ?>
-                                 <?php endif; ?>
-                             </td>
+                            <td style="max-width:260px;">
+                                <?php if(empty($user_perfis_rows)): ?>
+                                    <span class="text-muted small">-</span>
+                                <?php else: ?>
+                                    <?php foreach($user_perfis_rows as $pr):
+                                        $pv = array_values(array_intersect($user_vinculos, $dic[$pr['nome']] ?? []));
+                                    ?>
+                                    <div class="mb-1">
+                                        <span class="badge bg-secondary"><?php echo e($pr['nome']); ?></span>
+                                        <?php if(!empty($pv)): ?>
+                                            <span class="text-muted small d-block ms-1" style="font-size:0.75rem;"><?php echo e(implode(', ', $pv)); ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </td>
                              <td><?php echo e($u['om'] ?: '-'); ?></td>
                              <td>
                                 <?php 
@@ -832,16 +838,17 @@ $(document).ready(function() {
         const senha = $('#addSenha').val();
         const om    = $('#addOm').val().trim();
 
-        const perfis   = [];
-        const vinculos = [];
+        const perfis             = [];
+        const vinculos_por_perfil = {};
         $('#addPerfisContainer .perfil-group').each(function() {
             const perfil = $(this).find('.perfil-select').val();
             if (perfil) {
                 perfis.push(parseInt(perfil));
+                const pvinculos = [];
                 $(this).find('.group-vinc-cbx:checked').each(function() {
-                    const v = $(this).val();
-                    if (!vinculos.includes(v)) vinculos.push(v);
+                    pvinculos.push($(this).val());
                 });
+                vinculos_por_perfil[perfil] = pvinculos;
             }
         });
 
@@ -851,15 +858,15 @@ $(document).ready(function() {
         }
 
         $.post('api_admin.php', {
-            type:      'user',
-            action:    'add',
-            nome:      nome,
-            login:     login,
-            senha:     senha,
-            om:        om,
-            id_perfis: perfis,
-            vinculos:  vinculos,
-            csrf_token: CSRF_TOKEN
+            type:               'user',
+            action:             'add',
+            nome:               nome,
+            login:              login,
+            senha:              senha,
+            om:                 om,
+            id_perfis:          perfis,
+            vinculos_por_perfil: JSON.stringify(vinculos_por_perfil),
+            csrf_token:         CSRF_TOKEN
         }, function(res) {
             if (res.success) location.reload();
             else sysAlert(res.error, 'Erro ao criar usuário', 'error');
@@ -871,16 +878,17 @@ $(document).ready(function() {
         const id = $('#editUserId').val();
         const om = $('#editOm').val().trim();
 
-        const perfis   = [];
-        const vinculos = [];
+        const perfis             = [];
+        const vinculos_por_perfil = {};
         $('#editPerfisContainer .perfil-group').each(function() {
             const perfil = $(this).find('.perfil-select').val();
             if (perfil) {
                 perfis.push(parseInt(perfil));
+                const pvinculos = [];
                 $(this).find('.group-vinc-cbx:checked').each(function() {
-                    const v = $(this).val();
-                    if (!vinculos.includes(v)) vinculos.push(v);
+                    pvinculos.push($(this).val());
                 });
+                vinculos_por_perfil[perfil] = pvinculos;
             }
         });
 
@@ -890,13 +898,13 @@ $(document).ready(function() {
         }
 
         $.post('api_admin.php', {
-            type:      'user',
-            action:    'editar',
-            id:        id,
-            om:        om,
-            id_perfis: perfis,
-            vinculos:  vinculos,
-            csrf_token: CSRF_TOKEN
+            type:               'user',
+            action:             'editar',
+            id:                 id,
+            om:                 om,
+            id_perfis:          perfis,
+            vinculos_por_perfil: JSON.stringify(vinculos_por_perfil),
+            csrf_token:         CSRF_TOKEN
         }, function(res) {
             if (res.success) location.reload();
             else sysAlert(res.error, 'Erro ao salvar alterações', 'error');

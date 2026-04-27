@@ -53,17 +53,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 // Carregar vínculos e perfis (suporte múltiplos)
                 require_once __DIR__ . '/auth.php';
-                $vinculos = Auth::loadVinculos($pdo, $user['id']);
-                $perfis = Auth::loadPerfis($pdo, $user['id']);
+                $vinculos     = Auth::loadVinculos($pdo, $user['id']);
+                $perfis_data  = Auth::loadPerfis($pdo, $user['id']); // [{id, nome}]
+                $perfis_names = array_column($perfis_data, 'nome');
 
                 session_regenerate_id(true);
-                $_SESSION['usuario_id'] = $user['id'];
-                $_SESSION['nome']       = $user['nome'];
-                $_SESSION['perfil']     = $user['perfil_nome']; // retrocompat
-                $_SESSION['perfis']     = $perfis;          // novo
-                $_SESSION['vinculo']    = $user['vinculo']; // retrocompat
-                $_SESSION['vinculos']   = $vinculos;        // novo: array
-                header("Location: index.php");
+                $_SESSION['usuario_id']  = $user['id'];
+                $_SESSION['nome']        = $user['nome'];
+                $_SESSION['perfis']      = $perfis_names; // retrocompat: nomes
+                $_SESSION['perfis_data'] = $perfis_data;  // completo: [{id,nome}]
+                $_SESSION['vinculos']    = $vinculos;      // todos os vínculos
+
+                if (count($perfis_data) === 1) {
+                    Auth::setActiveContext($pdo, $user['id'], $perfis_data[0]['id']);
+                    header("Location: index.php");
+                } else {
+                    header("Location: selecionar_perfil.php");
+                }
                 exit;
             }
         } else {

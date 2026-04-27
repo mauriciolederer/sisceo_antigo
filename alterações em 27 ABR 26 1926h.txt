@@ -1,0 +1,15 @@
+● Tudo certo. Resumo do que foi implementado:                                                                                                                                    
+                                       
+  ---                                                                                                                                                                            
+  Concluído:                                                                                                                                                                                                                                                                                                                                                      
+  - DB: tb_usuario_vinculos ganhou coluna id_perfil INT NULL — cada vínculo agora é ligado ao perfil que o gerou                                                                 
+  - Migração: todos os vínculos de usuários ativos foram inferidos e linkados corretamente
+  - auth.php: novo método setActiveContext() define perfil_ativo + vinculos_ativos na sessão; getSecurityFilter usa o contexto ativo em vez de todos os vínculos; redirect
+  automático para selecionar_perfil.php se não há perfil ativo
+  - login.php: 1 perfil → seta contexto e vai direto ao sistema; 2+ perfis → vai para tela de seleção
+  - selecionar_perfil.php (novo): tela com cards de perfis, mostra vínculos de cada um; badge "ATIVO" no perfil atual; botão "Voltar sem trocar" para troca
+  - sidebar.php: exibe perfil ativo no navbar; botão "Trocar Perfil" no dropdown do usuário (só aparece se tiver 2+ perfis)
+  - register.php + admin.php + api_admin.php: vinculos agora são salvos por perfil (acessos[id_perfil][])
+
+  Para ativar no banco: a migração já foi executada automaticamente. Se precisar replicar em outro servidor, rodar migrations/add_perfil_to_vinculos.sql +
+  migrations/add_perfil_to_vinculos_v2.sql.
