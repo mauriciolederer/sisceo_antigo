@@ -9,6 +9,9 @@ if (!$req) $req = $_POST;
 $table = preg_replace('/[^a-zA-Z0-9_]/', '', isset($req['table']) ? $req['table'] : 'tb_creditos_ano');
 $filtros = isset($req['filters']) ? $req['filters'] : [];
 
+// tb_ne_itens_flat usa a mesma tabela física mas com colunas de item expostas
+$realTable = ($table === 'tb_ne_itens_flat') ? 'tb_ne_itens' : $table;
+
 // Mapa de Colunas por Tabela (Garante que o filtro use a coluna certa de cada base)
 $tableColsMap = [
     'tb_creditos_ano' => [
@@ -40,7 +43,13 @@ $tableColsMap = [
     ],
     'tb_ne_itens' => [
         'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'ug' => 'ug', 'codug' => 'codug',
-        'nd' => 'nd', 'acao_ne' => 'acao', 'po_ne' => 'codigo_do_po', 'pi' => 'pi', 
+        'nd' => 'nd', 'acao_ne' => 'acao', 'po_ne' => 'codigo_do_po', 'pi' => 'pi',
+        'classe_secao' => 'classe_secao', 'grupo' => 'grupo'
+    ],
+    'tb_ne_itens_flat' => [
+        'meta' => 'nome_da_meta', 'gestao' => 'gestao', 'gu' => 'gu', 'ug' => 'ug', 'codug' => 'codug',
+        'nr_ne' => 'nr_ne', 'nd' => 'nd', 'acao_ne' => 'acao', 'po_ne' => 'codigo_do_po', 'pi' => 'pi',
+        'nome_favorecido' => 'nome_favorecido', 'operacao_item' => 'operacao_do_item',
         'classe_secao' => 'classe_secao', 'grupo' => 'grupo'
     ]
 ];
@@ -51,10 +60,10 @@ $results = [];
 
 // Para cada Select (Filtro), calculamos os seus Distincts baseados nas escolhas de TODOS OS OUTROS SELECTS
 foreach ($filterCols as $key => $column) {
-    
+
     $whereArgs = [];
     $params = [];
-    
+
     foreach ($filterCols as $otherKey => $otherColumn) {
         // Ignorar o próprio filtro para não travar suas outras opções
         if ($otherKey !== $key && !empty($filtros[$otherKey]) && is_array($filtros[$otherKey])) {
@@ -63,17 +72,17 @@ foreach ($filterCols as $key => $column) {
             $params = array_merge($params, $filtros[$otherKey]);
         }
     }
-    
+
     $baseWhere = "WHERE 1=1";
     require_once 'auth.php';
-    $baseWhere .= Auth::getSecurityFilter($pdo, $table);
-    
+    $baseWhere .= Auth::getSecurityFilter($pdo, $realTable);
+
     if (count($whereArgs) > 0) {
         $baseWhere .= " AND " . implode(' AND ', $whereArgs);
     }
-    
-    // Select distinto para a tabela passada como parâmetro
-    $q = "SELECT DISTINCT `$column` FROM `$table` $baseWhere AND `$column` IS NOT NULL AND `$column` != '' ORDER BY `$column` ASC";
+
+    // Select distinto para a tabela passada como parâmetro (usando $realTable para aliases)
+    $q = "SELECT DISTINCT `$column` FROM `$realTable` $baseWhere AND `$column` IS NOT NULL AND `$column` != '' ORDER BY `$column` ASC";
     
     try {
         $stmt = $pdo->prepare($q);
@@ -84,7 +93,7 @@ foreach ($filterCols as $key => $column) {
         }
         
         // Business Rule: Truncate ND in API Response
-        if ($table === 'tb_saldos_liquidar' && $column === 'nd_subitem') {
+        if ($realTable === 'tb_saldos_liquidar' && $column === 'nd_subitem') {
             $opts = array_map(function($v) { return substr((string)$v, 0, 6); }, $opts);
             $opts = array_values(array_unique($opts));
             sort($opts);

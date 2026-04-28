@@ -103,6 +103,7 @@ $filterCols = [
           </div>
       </div>
       <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btnImprimirNc"><i class="bi bi-printer-fill me-1"></i> Gerar PDF</button>
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
       </div>
     </div>
@@ -287,6 +288,56 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     $('#limparTodos').click(function() { $('.filtro-dinamico').val(null).trigger('change.select2'); recalcularSistema(); });
     
+    // Função utilitária de impressão em nova janela
+    function imprimirJanela(html, titulo) {
+        var w = window.open('', '_blank', 'width=900,height=700');
+        w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>' + titulo + '</title><style>'
+            + 'body{font-family:Arial,sans-serif;font-size:12px;color:#333;margin:24px}'
+            + 'h2{color:#2E4A2C;border-bottom:2px solid #3B5A38;padding-bottom:8px;margin-bottom:16px;font-size:16px}'
+            + '.header-box{background:#f9f9f9;border:1px solid #ddd;border-radius:4px;padding:12px;margin-bottom:15px;display:flex;flex-wrap:wrap;gap:12px}'
+            + '.campo{min-width:140px;flex:1}.campo-obs{width:100%;flex-basis:100%}'
+            + '.campo-label{font-size:10px;text-transform:uppercase;color:#666;font-weight:bold;margin-bottom:2px}'
+            + '.campo-valor{font-size:13px}.valor-destaque{color:#2e7d32;font-weight:bold;font-size:14px}'
+            + 'table{width:100%;border-collapse:collapse;margin-top:10px}'
+            + 'th{background:#3B5A38;color:#fff;padding:6px 8px;font-size:11px;text-align:center}'
+            + 'td{border:1px solid #ccc;padding:5px 8px;font-size:11px}'
+            + 'tr:nth-child(even) td{background:#f5f5f5}'
+            + '.total-bar{margin-top:15px;font-size:14px;font-weight:bold;color:#2E4A2C;border-top:2px solid #3B5A38;padding-top:10px;text-align:right}'
+            + '.footer-info{margin-top:20px;font-size:10px;color:#999;border-top:1px solid #eee;padding-top:6px}'
+            + '@media print{body{margin:0}}'
+            + '</style></head><body>'
+            + html
+            + '<div class="footer-info">Gerado em: ' + new Date().toLocaleString('pt-BR') + '</div>'
+            + '<script>window.onload=function(){window.print();}<\/script>'
+            + '</body></html>');
+        w.document.close();
+    }
+
+    // Botão PDF modal NC
+    document.getElementById('btnImprimirNc').addEventListener('click', function() {
+        var nr      = document.getElementById('m_nr_titulo').textContent.trim();
+        var om      = document.getElementById('m_om').textContent.trim();
+        var uge     = document.getElementById('m_uge').textContent.trim();
+        var nd      = document.getElementById('m_nd').textContent.trim();
+        var pi      = document.getElementById('m_pi').textContent.trim();
+        var emissao = document.getElementById('m_emissao').textContent.trim();
+        var valor   = document.getElementById('m_valor').textContent.trim();
+        var obs     = document.getElementById('m_obs').textContent.trim();
+
+        var html = '<h2>Nota de Cr&eacute;dito: ' + nr + '</h2>'
+            + '<div class="header-box">'
+            + '<div class="campo"><div class="campo-label">OM</div><div class="campo-valor">' + om + '</div></div>'
+            + '<div class="campo"><div class="campo-label">UGE</div><div class="campo-valor">' + uge + '</div></div>'
+            + '<div class="campo"><div class="campo-label">ND</div><div class="campo-valor">' + nd + '</div></div>'
+            + '<div class="campo"><div class="campo-label">PI</div><div class="campo-valor">' + pi + '</div></div>'
+            + '<div class="campo"><div class="campo-label">EMISS&Atilde;O</div><div class="campo-valor">' + emissao + '</div></div>'
+            + '<div class="campo"><div class="campo-label">VALOR</div><div class="campo-valor valor-destaque">' + valor + '</div></div>'
+            + '<div class="campo campo-obs"><div class="campo-label">OBSERVA&Ccedil;&Otilde;ES</div><div class="campo-valor">' + obs + '</div></div>'
+            + '</div>';
+
+        imprimirJanela(html, 'Nota de Crédito - ' + nr);
+    });
+
     // Lógica do Modal NR
     $('#tabelaNC tbody').on('click', '.linker-nr', function(e) {
         e.preventDefault();

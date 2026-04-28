@@ -29,6 +29,9 @@
                 <li class="<?= ($activePage == 'ne_com_itens.php') ? 'active':''; ?>">
                     <a href="ne_com_itens.php"><i class="bi bi-list-columns-reverse"></i> <span>NE com Itens</span></a>
                 </li>
+                <li class="<?= ($activePage == 'itens_ne.php') ? 'active':''; ?>">
+                    <a href="itens_ne.php"><i class="bi bi-list-ul"></i> <span>Itens das NE</span></a>
+                </li>
                 <?php endif; ?>
                 <li class="<?= ($activePage == 'metas.php') ? 'active':''; ?>">
                     <a href="metas.php"><i class="bi bi-graph-up-arrow"></i> <span>Metas</span></a>

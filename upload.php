@@ -34,7 +34,7 @@ $historico = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <div class="alert alert-info py-2 mb-4 d-flex align-items-center" role="alert" style="font-size: 0.9rem;">
             <i class="bi bi-info-circle-fill flex-shrink-0 me-2 text-dark"></i>
             <div>
-                <strong>Dois arquivos necessários:</strong><br>
+                <strong>Envie um ou ambos os arquivos:</strong><br>
                 1) <strong>Arquivo Principal</strong> - contém as planilhas: nc, creditos_ano, rpnp, rpp, saldos_a_liquidar<br>
                 2) <strong>Arquivo NE</strong> - contém a planilha: ne_com_itens
             </div>
@@ -56,7 +56,7 @@ $historico = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <i class="bi bi-file-earmark-spreadsheet mb-3 d-block" style="font-size: 2.5rem; color: #1f7244;"></i>
                             <h6 class="font-weight-bold" style="color: var(--eb-green-dark);">Arquivo Principal</h6>
                             <p class="text-muted small mb-2">Contém: nc, creditos_ano, rpnp, rpp, saldos_a_liquidar</p>
-                            <input class="form-control shadow-sm" type="file" id="arquivo_principal" name="arquivo_principal" accept=".xlsx" required>
+                            <input class="form-control shadow-sm" type="file" id="arquivo_principal" name="arquivo_principal" accept=".xlsx">
                         </div>
                     </div>
                 </div>
@@ -128,7 +128,14 @@ $historico = $stmt->fetchAll(PDO::FETCH_ASSOC);
 </div>
 
 <script>
-document.getElementById('uploadForm').addEventListener('submit', function() {
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    var p = document.getElementById('arquivo_principal').files.length;
+    var n = document.getElementById('arquivo_ne').files.length;
+    if (!p && !n) {
+        e.preventDefault();
+        alert('Selecione pelo menos um arquivo para importar.');
+        return;
+    }
     document.getElementById('btnEnviar').disabled = true;
     document.getElementById('loading').classList.remove('d-none');
     document.getElementById('btnEnviar').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Processando...';

@@ -103,7 +103,10 @@ $filterCols = [
           <div class="fs-5 font-weight-bold" style="color: var(--eb-green-dark);">
               TOTAL DA NE: <span class="text-success" id="md_total_ne">R$ 0,00</span>
           </div>
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          <div>
+              <button type="button" class="btn btn-primary me-2" id="btnImprimirNe"><i class="bi bi-printer-fill me-1"></i> Gerar PDF</button>
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fechar</button>
+          </div>
       </div>
     </div>
   </div>
@@ -206,6 +209,70 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     $('#limparTodos').click(function() { $('.filtro-dinamico').val(null).trigger('change.select2'); recalcularSistema(); });
     
+    // Função utilitária de impressão em nova janela
+    function imprimirJanela(html, titulo) {
+        var w = window.open('', '_blank', 'width=900,height=700');
+        w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>' + titulo + '</title><style>'
+            + 'body{font-family:Arial,sans-serif;font-size:12px;color:#333;margin:24px}'
+            + 'h2{color:#2E4A2C;border-bottom:2px solid #3B5A38;padding-bottom:8px;margin-bottom:16px;font-size:16px}'
+            + '.header-box{background:#f9f9f9;border:1px solid #ddd;border-radius:4px;padding:12px;margin-bottom:15px;display:flex;flex-wrap:wrap;gap:12px}'
+            + '.campo{min-width:140px;flex:1}.campo-full{width:100%;flex-basis:100%}'
+            + '.campo-label{font-size:10px;text-transform:uppercase;color:#666;font-weight:bold;margin-bottom:2px}'
+            + '.campo-valor{font-size:12px}'
+            + 'table{width:100%;border-collapse:collapse;margin-top:10px}'
+            + 'th{background:#3B5A38;color:#fff;padding:6px 8px;font-size:11px;text-align:center}'
+            + 'td{border:1px solid #ccc;padding:5px 8px;font-size:11px;text-align:center}'
+            + 'td.td-desc{text-align:left}'
+            + 'tr:nth-child(even) td{background:#f5f5f5}'
+            + '.total-bar{margin-top:15px;font-size:14px;font-weight:bold;color:#2E4A2C;border-top:2px solid #3B5A38;padding-top:10px;text-align:right}'
+            + '.footer-info{margin-top:20px;font-size:10px;color:#999;border-top:1px solid #eee;padding-top:6px}'
+            + '@media print{body{margin:0}}'
+            + '</style></head><body>'
+            + html
+            + '<div class="footer-info">Gerado em: ' + new Date().toLocaleString('pt-BR') + '</div>'
+            + '<script>window.onload=function(){window.print();}<\/script>'
+            + '</body></html>');
+        w.document.close();
+    }
+
+    // Botão PDF modal NE
+    document.getElementById('btnImprimirNe').addEventListener('click', function() {
+        var nr    = document.getElementById('md_nr_ne').textContent.trim();
+        var total = document.getElementById('md_total_ne').textContent.trim();
+
+        var headerHtml = '<div class="header-box">';
+        document.querySelectorAll('#md_header [class*="col-"]').forEach(function(col) {
+            var labelEl = col.querySelector('.text-muted');
+            var valueEl = col.querySelector('.fw-bold');
+            if (labelEl && valueEl) {
+                var extraClass = col.classList.contains('col-12') ? ' campo-full' : '';
+                headerHtml += '<div class="campo' + extraClass + '"><div class="campo-label">' + labelEl.textContent.trim() + '</div><div class="campo-valor">' + valueEl.textContent.trim() + '</div></div>';
+            }
+        });
+        headerHtml += '</div>';
+
+        var tableHtml = '<table><thead><tr><th>NR</th><th style="text-align:left">DESCRI&Ccedil;&Atilde;O</th><th>OPERA&Ccedil;&Atilde;O</th><th>QTE</th><th>VALOR UNIT&Aacute;RIO</th><th>SITUA&Ccedil;&Atilde;O</th></tr></thead><tbody>';
+        document.querySelectorAll('#md_itens_body tr').forEach(function(tr) {
+            var tds = tr.querySelectorAll('td');
+            if (tds.length < 6) return;
+            var situacaoStyle = tds[5].classList.contains('text-danger') ? 'style="color:red;font-weight:bold;"' : 'style="color:green;"';
+            tableHtml += '<tr>'
+                + '<td>' + tds[0].textContent.trim() + '</td>'
+                + '<td class="td-desc">' + tds[1].textContent.trim() + '</td>'
+                + '<td>' + tds[2].textContent.trim() + '</td>'
+                + '<td>' + tds[3].textContent.trim() + '</td>'
+                + '<td>' + tds[4].textContent.trim() + '</td>'
+                + '<td ' + situacaoStyle + '>' + tds[5].textContent.trim() + '</td>'
+                + '</tr>';
+        });
+        tableHtml += '</tbody></table>';
+
+        var html = '<h2>Nota de Empenho: ' + nr + '</h2>' + headerHtml + tableHtml
+            + '<div class="total-bar">TOTAL DA NE: ' + total + '</div>';
+
+        imprimirJanela(html, 'Nota de Empenho - ' + nr);
+    });
+
     // Modal Dinâmico Compartilhado
     $('#tabelaRelatorio tbody, #tblRelatorio tbody').on('click', '.linker-ne', function(e) {
         e.preventDefault();
